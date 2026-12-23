@@ -1,6 +1,8 @@
 # 星眸桌搭 · 影像与界面
 
-**《Awakened》** 从一句真实的唤醒声开始。桌搭从暗处亮起眼睛，光扫过面罩，接着演示语音通话、表情变化、动作互动和电脑直连。片长 36.8 秒，横屏 16∶9。
+**《Awakened》**
+
+https://github.com/user-attachments/assets/bf4a4994-602c-4d58-b41f-6b05a25d7128
 
 [查看轻量版 MP4](media/Awakened.mp4)　·　[下载 1080p](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Awakened-1080p.mp4)　·　[下载 4K](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Awakened-4K.mp4)　·　[五张海报合辑](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Posters.zip)
 

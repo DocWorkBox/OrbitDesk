@@ -15,17 +15,9 @@
 
 <p align="center">Windows 11 x64　 · 　电脑端 1.0.0　 · 　手环端 V1.0.2　 · 　MIT</p>
 
-## 先听它回答
+## 演示视频
 
-说出你给 Dot 设的唤醒词，或者短按桌搭的麦克风键。手环在等待接通时露出问号，听你说话时若有所思，回答时亮起进度灯。挂断后，它会笑一下。
-
-<p align="center">
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Awakened-1080p.mp4"><img src="docs/media/in-action.gif" width="100%" alt="演示片段：唤醒、倾听、回答、切换表情、摇晃微笑。点击下载有声完整版"></a>
-</p>
-
-**《Awakened》 · 36.8 秒**　片头是一次真实唤醒录音。上方为无声节选，完整版保留通话回应和音乐。
-
-[小体积 MP4](docs/media/Awakened.mp4)　·　[1080p 有声版](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Awakened-1080p.mp4)　·　[4K 有声版](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Awakened-4K.mp4)　·　[五张海报](docs/SHOWCASE.md)
+https://github.com/user-attachments/assets/bf4a4994-602c-4d58-b41f-6b05a25d7128
 
 ## 先让眼睛亮起来
 
@@ -59,7 +51,7 @@
 
 ## 给开发者
 
-[从源码构建](community/BUILD-VERIFY.md)　·　[技术说明](OrbitDesk/README.md)　·　[手环与授权](community/DEVICE-PAIRING.md)　·　[手环应用构建](OrbitDesk/watchNext/README.md)　·　[桌搭模型](OrbitDesk/model3d/README.md)　·　[更新机制](community/UPDATES.md)
+[宣传片与海报](docs/SHOWCASE.md)　·　[从源码构建](community/BUILD-VERIFY.md)　·　[技术说明](OrbitDesk/README.md)　·　[手环与授权](community/DEVICE-PAIRING.md)　·　[手环应用构建](OrbitDesk/watchNext/README.md)　·　[桌搭模型](OrbitDesk/model3d/README.md)　·　[更新机制](community/UPDATES.md)
 
 原创软件代码和配套技术文档采用 [MIT 许可](LICENSE)，署名 **DocWorkBox**。第三方组件、字体、视听素材与品牌标识的使用范围见[分项说明](NOTICE.md)。
 
