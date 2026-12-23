@@ -15,7 +15,7 @@ else:
 
 repo=Path(__file__).resolve().parent
 out=repo.parent/"outputs"
-root=out/"OrbitDesk-1.0.1-win64"
+root=out/"OrbitDesk-1.0.2-win64"
 notices=root/"notices"
 notices.mkdir(exist_ok=True)
 license_pdf=repo/".build"/"type"/"MiSans-License.pdf"
@@ -65,7 +65,7 @@ for f in sorted(root.rglob("*")):
 manifest.write_text("OrbitDesk-Windows-x64\n"+"".join(
     sha256(f.read_bytes()).hexdigest()+"  "+path+"\n" for path,f in files),encoding="utf8")
 files.append((manifest.name,manifest))
-dest=out/"OrbitDesk-1.0.1-win64.zip"
+dest=out/"OrbitDesk-1.0.2-win64.zip"
 with ZipFile(dest,"w",compression=ZIP_DEFLATED,compresslevel=6) as writer:
     for name,f in files:write_member(writer,name,f.read_bytes())
 with ZipFile(dest) as reader:

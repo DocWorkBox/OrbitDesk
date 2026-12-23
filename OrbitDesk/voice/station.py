@@ -12,6 +12,7 @@ import threading
 import time
 
 from . import audio as call, locks as local, web
+from OrbitDesk import update_idle
 from . import TOOLS as HERE, STATE as ROOT
 
 
@@ -459,7 +460,7 @@ def paused():
 
 def delay(seconds):
     deadline=NOW()+seconds
-    while not OFF.exists() and NOW()<deadline:
+    while not OFF.exists() and NOW()<deadline and not update_idle.pause("voice"):
         time.sleep(max(.001,min(.2,deadline-NOW())))
 
 
@@ -490,7 +491,7 @@ def wait_dock(report,choice):
             stdin=subprocess.PIPE,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,
             creationflags=call.FLAGS)
         try:
-            while not OFF.exists() and not HANDOFF.exists():
+            while not OFF.exists() and not HANDOFF.exists() and not update_idle.pause("voice"):
                 try:
                     status=proc.wait(timeout=.2)
                 except subprocess.TimeoutExpired:
@@ -803,7 +804,7 @@ def web_round(detector,report,options):
                 return "PAUSED"
             conflict=reason(call.snapshot())
             if conflict:return conflict
-            if paused() or options!=web.settings():return "PAUSED"
+            if paused() or update_idle.pause("voice") or options!=web.settings():return "PAUSED"
             report.begin_setup()
             if rotating and not session.renew_idle():return "ROTATE"
             following=session.take_next()
@@ -1021,7 +1022,7 @@ def _one_round(detector,report,options,session):
             changed=checking=False
             def interrupted():
                 nonlocal last_check,changed,checking
-                if paused() or session.pipe.proc.poll() is not None:return True
+                if paused() or update_idle.pause("voice") or session.pipe.proc.poll() is not None:return True
                 if key_testing():checking=True
                 if NOW()-last_check>.4:
                     last_check=NOW()
@@ -1036,7 +1037,7 @@ def _one_round(detector,report,options,session):
                 signal=dual_wait(detector,report,key,triggered)
         if signal not in ("PAUSED","KEYWORD"):return signal
         if interrupted() or options!=web.settings():
-            if paused() or session.pipe.proc.poll() is not None:return "PAUSED"
+            if paused() or update_idle.pause("voice") or session.pipe.proc.poll() is not None:return "PAUSED"
             if checking or key_testing():
                 if not _local_wait(session,report):return "PAUSED"
                 continue
@@ -1062,7 +1063,7 @@ def _one_round(detector,report,options,session):
                 continue
             signal="KEY"
         break
-    if signal not in ("KEYWORD","KEY","TRAY","PANEL"):return "PAUSED"
+    if signal not in ("KEYWORD","KEY","TRAY","PANEL") or update_idle.pause("voice"):return "PAUSED"
     END_CALL.unlink(missing_ok=True)
     report.ui_ok=False
     by_key=False
@@ -1142,7 +1143,7 @@ def standby(report):
     tries=0
     elected=False
     quiet_mode=None
-    while not OFF.exists():
+    while not OFF.exists() and not update_idle.pause("voice"):
         try:
             if not web.BIND.is_file():
                 report.mark("NOT_BOUND")

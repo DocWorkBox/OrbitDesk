@@ -14,14 +14,14 @@ using Microsoft.Web.WebView2.WinForms;
 using Microsoft.Win32;
 using Map=System.Collections.Generic.Dictionary<string,object>;
 
-sealed class Desk: Form {
+sealed partial class Desk: Form {
     const string Home="https://orbit.local/index.html";
     static readonly string Root=AppDomain.CurrentDomain.BaseDirectory;
     static readonly string Worker=Path.Combine(Root,"engine","OrbitWorker.exe");
     static BandVault Vault {get{return new BandVault(OrbitFolders.User("BandGrants"),OrbitFolders.User("direct"));}}
     static readonly string[] Allowed={"scan","status","nearby","cancelNearby","bandHistory","dockHistory","settings","setupDot","inspectDot","start","stop","hangup","importBand","ownerBand","pairLocalBand","checkBand","installBand","openBand",
         "listPhones","linkPhone","showControl","savePhoneKit","saveBandKit","codexPlugin","codexPluginAdd","codexPluginRemove",
-        "docTeaching","docHomepage","saveRelease","checkRelease","autoRelease","showReleases","releaseInfo","settingsBluetooth","settingsMicrophone","settingsSound","checkAccess","listNewSpeakers","pairNewSpeaker",
+        "docTeaching","docHomepage","saveRelease","checkRelease","autoRelease","showReleases","releaseInfo","installDesktop","cancelDesktop","desktopRendered","settingsBluetooth","settingsMicrophone","settingsSound","checkAccess","listNewSpeakers","pairNewSpeaker",
         "catalog","choose","frames","importPack","prompt","verifyPackage","exportDiagnostics",
         "linkBand","unlinkBand","sendFace","testFaces","cancelFaces","setMotion","bandAuto","updateBand","forgetBand","unbindDot","reconnect","listDocks","selectDock","verifyDesktop","codexConfig","testWord","cancelWord","testKey","cancelKey",
         "syncPack","cancelSync"};
@@ -602,6 +602,11 @@ sealed class Desk: Form {
     }
     protected override void OnFormClosing(FormClosingEventArgs e){
         CancelNearby();
+        if(DesktopUpdateBusy && !desktopClosing && e.CloseReason==CloseReason.UserClosing){
+            e.Cancel=true;
+            if(!desktopCommit)desktopCancel.Cancel();
+            return;
+        }
         if(uploading && e.CloseReason==CloseReason.UserClosing){
             e.Cancel=true;
             WindowState=FormWindowState.Minimized;
@@ -643,6 +648,13 @@ sealed class Desk: Form {
     }
     async Task<Map> HandleRequest(string action,Map args,int requestId) {
         if(!Array.Exists(Allowed,a=>a==action))return Error("UNKNOWN_ACTION");
+        if(action=="installDesktop" || action=="cancelDesktop")return await UpdateDesktop(action,args,requestId);
+        if(action=="desktopRendered"){
+            if(probe || !gotStatus || desktopReady==null || args.Count!=0)return Error("CANCELLED");
+            ConfirmDesktopStarted();
+            return new Map{{"ok",true},{"accepted",desktopApplied}};
+        }
+        if(desktopCommit || desktopClosing)return Error("BUSY");
         if(action=="saveRelease" || action=="autoRelease" || action=="checkRelease" || action=="showReleases"){
             if(probe || (action!="autoRelease" && !ActivePairWindow()))return Error("CANCELLED");
             if(checkingRelease || busy || uploading)return Error("BUSY");
@@ -989,6 +1001,8 @@ sealed class Desk: Form {
             if(probe && exampleDesktop && action=="catalog" && Ok(output))output["selected"]=ExamplePack();
             if(action=="status" && Ok(output)){
                 gotStatus=true;
+                if(desktopApplied)output["desktopUpdated"]=true;
+                else if(desktopReady!=null)output["desktopStarting"]=true;
                 // The render harness must not inherit a real Bluetooth target.
                 // A sticky physical selection would hide the simulated history.
                 if(probe)output["band"]=new Map{{"authenticated",false},{"installed",false},{"devices",new Map[0]}};
@@ -998,7 +1012,7 @@ sealed class Desk: Form {
                     if(sample=="new" || sample=="offline" || sample=="current" || sample=="missing"){
                         bool newer=sample=="new";
                         output["updates"]=new Map{{"repo","DocWorkBox/OrbitDesk"},{"auto",true},{"due",false},
-                            {"pc",newer?"1.1.0":"1.0.1"},{"pet",newer?2:1},{"checked",1797912000},
+                            {"pc",newer?"1.1.0":"1.0.2"},{"pet",newer?2:1},{"checked",1797912000},
                             {"pcNew",newer},{"petNew",newer},{"problem",sample=="offline"?"network":sample=="missing"?"not_found":""}};
                     }
                     bool call=Environment.GetEnvironmentVariable("ORBIT_TEST_SCENE")=="speaking";
@@ -1151,6 +1165,7 @@ sealed class Desk: Form {
             new[]{"devices","first-band","#first-band"},
             new[]{"devices","pc-auth-help","#pc-auth-help"},
             new[]{"devices","pc-recovery","#pc-recovery"},
+            new[]{"devices","pc-desk-recovery","#pc-desk-recovery"},
             new[]{"devices","app-install","#step-install"},
             new[]{"devices","band-experiment",".preview-release"},
             new[]{"voice","voice-activity","#mic-info"},
@@ -1465,6 +1480,7 @@ sealed class Desk: Form {
     }
     Desk(bool testing,string output,bool openBandSettings,bool quiet) {
         probe=testing;snapshotPath=output;bandSettings=openBandSettings;quietWindow=quiet;
+        AwaitUpdateStartup();
         var scene=probe?Environment.GetEnvironmentVariable("ORBIT_TEST_SCENE"):"";
         exampleDesktop=probe && (scene=="live" || scene=="speaking" || scene=="legacy" || scene=="prior" || scene=="model" || scene=="offline" || scene=="mic-busy" || scene=="speaker-busy");
         var lifetime=Stopwatch.StartNew();
@@ -1644,7 +1660,7 @@ sealed class Desk: Form {
             using(var request=probe?null:PanelSignal.ListenDesktop())
             using(var restore=new System.Windows.Forms.Timer{Interval=120})
             using(var window=new Desk(probe,output,bandPanel,quiet)){
-                if(!probe)StartBandWatch();
+                if(!probe && window.desktopReady==null)StartBandWatch();
                 if(request!=null){
                     restore.Tick+=(s,e)=>{if(request.WaitOne(0))DesktopEntry.Restore(window);};
                     restore.Start();

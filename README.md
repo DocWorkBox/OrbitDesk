@@ -7,13 +7,15 @@
 <p align="center">把小米手环 9 NFC 放上多功能桌搭，让你的 Dot 有一双会回应的眼睛。</p>
 
 <p align="center">
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/OrbitDesk-1.0.1-win64.zip"><b>下载免安装版</b></a>　 ·
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/OrbitDesk-Setup-1.0.1-x64.exe">下载安装器</a>　 ·
+  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.2/OrbitDesk-1.0.2-win64.zip"><b>下载免安装版</b></a>　 ·
+  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.2/OrbitDesk-Setup-1.0.2-x64.exe">下载安装器</a>　 ·
   <a href="https://github.com/DocWorkBox/OrbitDesk/releases/latest">最新版本</a>　 ·
   <a href="OrbitDesk/guides/Start.md">首次设置</a>
 </p>
 
-<p align="center">Windows 11 x64　 · 　电脑端 1.0.1　 · 　手环端 V1.0.2　 · 　MIT</p>
+<p align="center">Windows 11 x64　 · 　电脑端 1.0.2　 · 　手环端 V1.0.2　 · 　MIT</p>
+
+> **从 1.0.0 或 1.0.1 升级**　请用上方安装器或免安装包手动更新一次。之后有新版本时，可以在「维护与诊断 → 软件更新」点「立即更新」，优先下载适用的[增量包](community/UPDATES.md)。已安装星眸桌宠 V1.0.2 的手环无需重装。
 
 ## 演示视频
 
@@ -28,7 +30,9 @@ https://github.com/user-attachments/assets/bf4a4994-602c-4d58-b41f-6b05a25d7128
 3. **连接桌搭**　长按底座电源键约 2 秒开机。首次配对时双击电源键，在 Windows 蓝牙中连接音箱，再在星眸中选中它。将普通媒体的默认输出留在显示器或日常音箱。电脑保持唤醒时，关闭显示器仍可呼叫 Dot。
 4. **绑定自己的 Dot**　在「Dot 通话」的独立窗口登录 ChatGPT，打开个人 Dot 并确认绑定。账号须已有 Dot 通话功能。到「按键与唤醒」设好唤醒词，将麦克风键设为「发起通话」，保存并开启待机。
 
-> **第一次连接前**　已激活手环请保留原有绑定。全新手环可能要先用小米运动健康激活。若另一个管理端仍占用连接，先正常断开它。不要为了重试而解绑或恢复出厂。桌宠升级后无法直接降级。Windows 文件未做发行者代码签名，请核对[发布页](https://github.com/DocWorkBox/OrbitDesk/releases/tag/v1.0.1)和[文件摘要](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/SHA256SUMS.txt)。
+> **第一次连接前**　已激活手环请保留原有绑定。全新手环可能要先用小米运动健康激活。若另一个管理端仍占用连接，先正常断开它。不要为了重试而解绑或恢复出厂。桌宠升级后无法直接降级。Windows 文件未做发行者代码签名，请核对[发布页](https://github.com/DocWorkBox/OrbitDesk/releases/tag/v1.0.2)和[文件摘要](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.2/SHA256SUMS.txt)。
+
+刚从原厂桌搭模式切回来，手环一直没弹出确认？在「设备连接 → 电脑直连手环」展开[恢复联动的操作步骤](community/DEVICE-PAIRING.md#退出原厂桌搭模式后无法联动)。
 
 ## 让它按你的习惯工作
 

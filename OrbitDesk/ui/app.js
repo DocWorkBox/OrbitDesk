@@ -337,6 +337,10 @@
       if(autoRefresh() && !busy) requestLatest();
       return;
     }
+    if(msg?.event==='desktopUpdate'){
+      if(desktopJob && pending.get(msg.id)?.desktop===desktopJob)desktopProgress(msg);
+      return;
+    }
     if(msg?.event==='upload'){
       const upload=pending.get(msg.id)?.upload;
       if(!upload || !Number.isInteger(msg.sent) || !Number.isInteger(msg.total) ||
@@ -379,7 +383,7 @@
         put('install-upload',args.pause_current?'确认后将自动暂停同步，准备升级…':'正在核对手环和应用版本…');
         $('install-meter').hidden=false;
       }
-      pending.set(id,{resolve,reject,timeout,upload,look});
+      pending.set(id,{resolve,reject,timeout,upload,look,desktop:action==='installDesktop'?desktopJob:null});
       if(look || upload)bandReminder();
       try { host.postMessage({id,action,args}); }
       catch { pending.delete(id); clearTimeout(timeout); if(look)bandReminder();reject(new Error('OFFLINE')); }
@@ -842,6 +846,108 @@
     else show('diag');
   });
   $('local-update-open').addEventListener('click',showBundledUpgrade);
+  const desktopPhases={
+    check:'正在核对版本和签名',delta:'正在下载增量包',rebuild:'正在合成新版本',
+    fallback:'增量包不可用，准备下载完整包',full:'正在下载完整包',verify:'正在校验下载内容',
+    stage:'正在准备新版文件',ready:'正在测试新版能否启动',restart:'正在备份，随后自动重启星眸'
+  };
+  const desktopErrors={
+    UPDATE_MANUAL:'此版本还没有应用内更新包，请到发布页下载安装。',
+    UPDATE_SIGNATURE:'无法验证发布签名，更新已停止。请核对发布页。',
+    UPDATE_CHANGED:'可用版本已变化，请重新检查更新。',
+    UPDATE_INVALID:'更新文件校验失败，原版已保留。请稍后重试。',
+    UPDATE_LOCAL:'当前目录有改动。请保留原文件，从发布页下载到新目录。',
+    UPDATE_STORAGE:'无法写入更新文件，请检查程序目录的写入权限和磁盘空间。',
+    UPDATE_SPACE:'磁盘空间不足。请为新版和备份腾出空间再试。',
+    UPDATE_BUSY:'程序文件正在使用。请结束通话、传输或占用星眸的插件后重试。',
+    UPDATE_CALL:'请等 Dot 通话结束后再更新。',UPDATE_BAND:'请等手环操作结束后再更新。',
+    UPDATE_NETWORK:'无法下载更新，请检查网络后重试。',UPDATE_TEST:'新版启动检查未通过，已保留当前版本。',
+    UPDATE_CANCELLED:'已取消更新，仍在使用当前版本。'
+  };
+  let desktopJob=null,desktopError='',desktopNotified=false,desktopReporting=false;
+  function reportDesktopRender(){
+    if(desktopReporting || desktopNotified)return;
+    desktopReporting=true;
+    const report=async()=>{
+      try{
+        const answer=await send('desktopRendered',{},5500);
+        if(answer.accepted && snapshot){
+          desktopNotified=true;snapshot.desktopUpdated=true;
+          releaseUI();notice('星眸已更新至 '+clean(snapshot.appVersion,24)+'，旧版已备份。');
+        }
+      }catch{}finally{desktopReporting=false;}
+    };
+    if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>window.requestAnimationFrame(report));
+    else void report();
+  }
+  function updateSize(n){
+    if(n<1024)return n+' B';
+    if(n<1048576)return Math.round(n/1024)+' KB';
+    return (n/1048576).toFixed(1)+' MB';
+  }
+  function desktopProgress({phase,value,total}){
+    if(!desktopJob || desktopJob.committed || !Object.hasOwn(desktopPhases,phase) ||
+       !Number.isSafeInteger(total) || total<0 || total>180000000 ||
+       !Number.isSafeInteger(value) || value<0 || value>total)return;
+    if(phase==='restart')desktopJob.committed=true;
+    if(phase==='fallback')desktopJob.fallback=true;
+    const bar=$('desktop-update-progress');
+    if(total){bar.max=total;bar.value=value;}else bar.removeAttribute('value');
+    put('desktop-update-size',total?updateSize(value)+' / '+updateSize(total)+'　'+Math.floor(value/total*100)+'%':'');
+    const label=phase==='full' && desktopJob.fallback?'增量包不可用，正在下载完整包':desktopPhases[phase];
+    put('desktop-update-phase',desktopJob.cancelling && !desktopJob.committed?'正在取消更新':label);
+    $('release-cancel').disabled=desktopJob.cancelling || desktopJob.committed;
+    $('release-cancel').hidden=desktopJob.committed;
+  }
+  function desktopControls(value,pc,locked){
+    const active=!!desktopJob;
+    const available=pc && Number.isSafeInteger(value.checked) && value.checked>0 &&
+      /^(0|[1-9]\d{0,5})(\.(0|[1-9]\d{0,5})){2}$/.test(value.pc) && snapshot?.desktopOnly===true;
+    $('release-install').disabled=locked || !available || dirty;
+    $('release-install').hidden=active;
+    $('release-check').className=available?'secondary':'primary';
+    $('release-center').dataset.updating=active?'yes':'';
+    $('desktop-update-meter').hidden=!active;
+    $('release-cancel').hidden=!active || desktopJob.committed;
+    $('release-cancel').disabled=!active || desktopJob.committed || desktopJob.cancelling;
+    const success=!pc && snapshot?.desktopUpdated===true;
+    const tip=active?'将保留设置和设备授权，手环应用不会自动升级。':
+      (dirty && available?'有修改尚未保存，请先保存或撤销修改。':
+       desktopErrors[desktopError] || (pc && releaseInCall()?'通话结束后可以更新。':
+       available?'优先下载增量包，必要时改用完整包。校验通过后会备份当前版本并重启星眸。':
+       pc?'请在发布页查看适用于当前版本的安装包。':
+       success?'电脑端已更新至 '+clean(snapshot.appVersion,24)+'，旧版已备份。':
+       '发现电脑端新版本后，可在这里更新。'));
+    put('desktop-update-tip',tip);
+    $('desktop-update-tip').dataset.tone=active?'':desktopError?desktopError==='UPDATE_CANCELLED'?'':'warn':success?'done':'';
+  }
+  $('release-install').addEventListener('click',async event=>{
+    if(!event?.isTrusted || $('release-install').disabled || desktopJob || busy || releaseBusy ||
+       dirty || releaseInCall() || !releaseView?.pcNew)return;
+    const version=releaseView.pc;
+    ++updateSequence;busy=releaseBusy=true;desktopError='';releaseTask='正在更新电脑端';
+    desktopJob={committed:false,cancelling:false,fallback:false};
+    releaseNote();controls();desktopProgress({phase:'check',value:0,total:0});
+    try{
+      const result=await send('installDesktop',{version},840000);
+      if(result.restarting!==true)throw new Error('UPDATE_TEST');
+      desktopProgress({phase:'restart',value:0,total:0});
+    }catch(error){
+      desktopError=Object.hasOwn(desktopErrors,error.message)?error.message:
+        error.message==='BUSY'?'UPDATE_BUSY':error.message==='CANCELLED'?'UPDATE_CANCELLED':'UPDATE_TEST';
+      desktopJob=null;busy=releaseBusy=false;releaseTask='';controls();requestLatest();
+    }
+  });
+  $('release-cancel').addEventListener('click',async event=>{
+    if(!event?.isTrusted || !desktopJob || desktopJob.committed || desktopJob.cancelling)return;
+    const job=desktopJob;job.cancelling=true;$('release-cancel').disabled=true;
+    put('desktop-update-phase','正在取消更新');
+    try{await send('cancelDesktop');}
+    catch{if(job===desktopJob && !job.committed){
+      job.cancelling=false;$('release-cancel').disabled=false;
+      put('desktop-update-phase','暂时无法取消，正在确认更新进度');
+    }}
+  });
   function releaseUI() {
     const value=releaseView||{};
     const blocked=busy || releaseBusy || !host || !snapshot || !releaseView;
@@ -852,6 +958,7 @@
     $('release-auto').disabled=blocked;
     $('release-check').disabled=blocked || !!isCall;
     $('release-page').disabled=blocked;
+    desktopControls(value,pc,blocked || !!isCall);
     $('release-page').hidden=false;
     $('release-help').hidden=!pet;
     const local=bundledUpgrade();
@@ -877,6 +984,7 @@
     const save=kind==='save', auto=kind==='auto';
     if(!save && kind!=='page' && releaseInCall())return;
     const enabled=$('release-auto').checked===true;
+    if(kind==='check')desktopError='';
     releaseBusy=true;
     releaseTask=save?'正在保存':kind==='page'?'正在打开':'正在检查';
     releaseNote();releaseUI();
@@ -1922,6 +2030,10 @@
          (data.band.resume?.connecting===true && selected===busyBandId))notice('');
     }
     receiveReleases(data);
+    if(data.desktopUpdated===true && !desktopNotified){
+      desktopNotified=true;
+      notice('星眸已更新至 '+clean(data.appVersion,24)+'，旧版已备份。');
+    }
     statusReadAt=Date.now();
     // Follow a verified library choice made while this page was open, even
     // when it came from the local client API. Never interrupt a different preview.
@@ -1959,6 +2071,7 @@
     for (const id of checked.keys()) if(!getBand().devices.some(x=>x.device_id===id)) checked.delete(id);
     put('fresh','更新于 '+new Date(statusReadAt).toLocaleTimeString('zh-CN',{hour12:false}));
     draw();
+    if(data.desktopStarting===true)reportDesktopRender();
     if(finished && page==='faces')void catalog(face.id).catch(failure);
   }
   function autoRefresh() {return !document.hidden && !$('recipe').open && !$('plugin-guide').open;}

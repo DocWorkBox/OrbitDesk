@@ -169,6 +169,9 @@ def audit(root):
         raise ValueError("Missing device owner login")
     if any(n.startswith(("mcp.", "mifit.mcp","mifit.cli","mifit.client")) for n in toc):
         raise ValueError("Unexpected service in owner login")
+    if "OrbitDesk.publish_update" in toc or not {"OrbitDesk.desktop_update","OrbitDesk.update_feed",
+        "OrbitDesk.delta","OrbitDesk.update_idle"}<=set(toc):
+        raise ValueError("Invalid desktop update components")
     modules=check_modules(toc)
     for name in MUST:check_helper(name,(root/"engine/_internal"/name).read_bytes())
     return {"modules":modules,"voice_modules":len(VOICE),"helpers":len(MUST),"files":len(names)}

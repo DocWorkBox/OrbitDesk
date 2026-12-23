@@ -13,18 +13,12 @@ using System.Threading.Tasks;
 
 // Per-user installation. Updates are staged beside the installed copy, with
 // a validated ownership marker. No Bluetooth, microphone or account access.
-class OrbitInstaller:Form {
+partial class OrbitInstaller:Form {
     static string Target {get{return Path.Combine(OrbitFolders.Local(),"Programs","OrbitDesk");}}
-    const string Marker="OrbitDesk.package";
-    const string Family="OrbitDesk-Windows-x64";
     readonly Button install=new Night.Capsule(true);
     readonly Label desc=new Label();
     readonly Activity progress=new Activity();
     bool working=false;
-    static string Hash(Stream s){using(var alg=SHA256.Create())return BitConverter.ToString(alg.ComputeHash(s)).Replace("-","").ToLowerInvariant();}
-    static void Safe(string path){
-        if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new IOException("REPARSE");
-    }
     // Remember only files we successfully created. A failed extraction must
     // neither leave a whole build on disk nor recursively erase a directory.
     sealed class Staging:IDisposable {
@@ -128,78 +122,6 @@ class OrbitInstaller:Form {
         if(File.Exists(file) && !String.Equals((string)lnk.TargetPath,target,StringComparison.OrdinalIgnoreCase))return;
         lnk.TargetPath=target;lnk.Arguments="";lnk.WorkingDirectory=Target;
         lnk.Description="星眸桌搭";lnk.IconLocation=target+",0";lnk.Save();
-    }
-    static void CheckDeployment(string home){
-        Safe(home);
-        string marker=Path.Combine(home,Marker);
-        if(!File.Exists(marker) || new FileInfo(marker).Length>1048576)throw new IOException("NOT_OURS");
-        Safe(marker);
-        var rows=File.ReadAllLines(marker,Encoding.UTF8);
-        if(rows.Length<4 || rows.Length>1800 || rows[0]!=Family)throw new IOException("NOT_OURS");
-        var expected=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-        foreach(var row in rows.Skip(1)){
-            if(row.Length<67 || row.Substring(64,2)!="  ")throw new IOException("NOT_OURS");
-            var rel=row.Substring(66);
-            if(rel.Contains(":") || rel.Contains("\\") || rel.Split('/').Any(x=>String.IsNullOrEmpty(x) || x==".." || x=="." || x.TrimEnd(' ','.')!=x))
-                throw new IOException("NOT_OURS");
-            var path=Path.GetFullPath(Path.Combine(home,rel));
-            if(!path.StartsWith(home+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase)
-                    || expected.ContainsKey(path))throw new IOException("NOT_OURS");
-            expected.Add(path,row.Substring(0,64));
-        }
-        foreach(string p in new[]{"OrbitDesk.exe",@"engine\OrbitWorker.exe",@"ui\index.html"})
-            if(!expected.ContainsKey(Path.Combine(home,p)))throw new IOException("NOT_OURS");
-        var dirs=new Stack<string>();
-        dirs.Push(home);
-        long total=0;
-        int visited=0;
-        while(dirs.Count!=0){
-            var here=dirs.Pop();
-            if(++visited>1800)throw new IOException("NOT_OURS");
-            foreach(var child in Directory.EnumerateFileSystemEntries(here)){
-                Safe(child);
-                if(Directory.Exists(child)){dirs.Push(child);continue;}
-                if(child==marker)continue;
-                string digest;
-                if(!expected.TryGetValue(child,out digest))throw new IOException("NOT_OURS");
-                using(var file=File.OpenRead(child)){
-                    total+=file.Length;
-                    if(total>340000000 || Hash(file)!=digest)throw new IOException("NOT_OURS");
-                }
-                expected.Remove(child);
-            }
-        }
-        if(expected.Count!=0)throw new IOException("NOT_OURS");
-    }
-    static void CheckIdle(string target){
-        foreach(string n in new[]{"OrbitDesk","OrbitWorker","DotVoice","DotSetup","MimiVoice","MimiSetup","WebMeter","DockWakeInput","DockKeys","DockReconnect","DotCallActivity"})
-            foreach(var p in Process.GetProcessesByName(n))using(p){
-                string path=null;
-                try{path=p.MainModule.FileName;}catch{}
-                if(path!=null && path.StartsWith(target+"\\",StringComparison.OrdinalIgnoreCase))
-                    throw new IOException("RUNNING");
-            }
-    }
-    // Security scanning may hold a freshly extracted file momentarily.
-    // Retry just the rename. Recheck that the same two paths are still
-    // eligible after each wait. Never remove or replace a new destination.
-    static void MoveDeployment(string source,string destination){
-        string parent=Path.GetDirectoryName(source);
-        if(!String.Equals(parent,Path.GetDirectoryName(destination),StringComparison.OrdinalIgnoreCase))
-            throw new IOException("NOT_OURS");
-        for(int attempt=0;;attempt++){
-            try{Directory.Move(source,destination);return;}
-            catch(Exception e){
-                int win=e.HResult & 0xffff;
-                if(attempt>=4 || (!(e is UnauthorizedAccessException) && !(e is IOException))
-                    || (win!=5 && win!=32 && win!=33))throw;
-                System.Threading.Thread.Sleep(75<<attempt);
-                Safe(parent);
-                if(!Directory.Exists(source) || File.Exists(destination) || Directory.Exists(destination))throw;
-                CheckIdle(source);
-                CheckDeployment(source);
-            }
-        }
     }
     static void Deploy(string location=null,Action<int,int> meter=null){
         using(var files=Install(location??Target,meter,null)){
@@ -358,7 +280,7 @@ class OrbitInstaller:Form {
         MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedDialog;
         Night.Apply(this);
         var kind=new Label{Text="ORBIT DESK",Font=Night.Type(9f,true),ForeColor=Night.Accent};
-        var build=new Label{Text="1.0.1   ·   Windows 64 位",ForeColor=Night.Muted};
+        var build=new Label{Text="1.0.2   ·   Windows 64 位",ForeColor=Night.Muted};
         kind.SetBounds(29,28,260,24);
         title.SetBounds(26,53,402,53);title.Font=Night.Type(22,true);title.ForeColor=Night.Ink;
         build.SetBounds(29,108,348,26);art.SetBounds(425,1,153,153);

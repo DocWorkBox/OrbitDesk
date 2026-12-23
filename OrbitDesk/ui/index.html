@@ -242,6 +242,13 @@
             <p>只选一个原来的管理端。电脑端若已有这只手环的有效授权，选择原记录尝试连接。否则在小米运动健康使用同一个小米账号，先在「设备」里重连原手环。若没有可用的重连入口，再用「＋」添加设备并核对尾号。</p>
             <p>只确认自己的手环发出的正常配对请求。看到清空数据、解绑或重置提示请立即停止。回到表盘后无需再次切换连接。</p>
           </details>
+          <details id="pc-desk-recovery">
+            <summary>退出原厂桌搭模式后，手环无法联动怎么办？</summary>
+            <p>如果这台电脑之前能联动，现在反复连接失败或手环没弹出确认，请保留原授权。不要选「连接新手机」、解绑或恢复出厂。</p>
+            <p>1. 若已看到桌宠的眼睛，按住眼睛约 1.5 秒再松手退出。在手环选择「设置 → 系统操作 → 重启」。重启后靠近电脑，停在普通表盘。</p>
+            <p>2. 如果没有自动连上，在电脑「总览」点「重试联动」或「立即联动」。手环若弹出本次连接请求，点 ✓ 确认。</p>
+            <p>3. 若电脑提示打开应用，在手环应用列表点「星眸桌宠」。电脑显示「已联动」就恢复了。</p>
+          </details>
         </section>
         <ol class="steps panel">
           <li id="step-pair">
@@ -539,9 +546,19 @@
             <button type="button" class="link" id="local-update-open">查看升级<i data-icon="right"></i></button>
           </div>
           <p id="release-result" role="status" aria-live="polite">检查电脑端和手环端是否有新版本。</p>
-          <div class="actions">
-            <button class="primary" id="release-check" disabled><i data-icon="refresh"></i>检查更新</button>
-            <button class="secondary" id="release-page" disabled>查看发布页<i data-icon="outward"></i></button>
+          <p class="hint" id="desktop-update-tip" role="status"></p>
+          <div id="desktop-update-meter" hidden>
+            <div class="line wrap">
+              <span class="grow" id="desktop-update-phase" role="status"></span>
+              <span id="desktop-update-size"></span>
+            </div>
+            <progress id="desktop-update-progress" max="1" aria-labelledby="desktop-update-phase" aria-describedby="desktop-update-size"></progress>
+          </div>
+          <div class="actions" id="release-actions">
+            <button class="primary" id="release-install" aria-describedby="desktop-update-tip" disabled><i data-icon="download"></i>立即更新</button>
+            <button class="secondary" id="release-cancel" hidden disabled>取消更新</button>
+            <button class="secondary" id="release-check" disabled><i data-icon="refresh"></i>检查更新</button>
+            <button class="link" id="release-page" disabled>查看发布页<i data-icon="outward"></i></button>
           </div>
           <div id="release-options">
             <div class="line">
@@ -554,7 +571,7 @@
             <p class="release-origin"><span>GitHub</span><span id="release-source">DocWorkBox/OrbitDesk</span></p>
             <p id="release-note" class="hint" role="status"></p>
           </div>
-          <p class="hint" id="release-help" hidden>升级手环桌宠时，请先下载随附新版桌宠的电脑端，再到「设备连接」确认升级。</p>
+          <p class="hint" id="release-help" hidden>手环桌宠需单独确认。请先更新电脑端，再到「设备连接」查看手环升级。</p>
         </div>
         <div class="section-title"><h2>运行检查</h2><button class="secondary" id="export" disabled><i data-icon="download"></i>导出诊断</button></div>
         <details class="panel" id="incident-history" hidden>

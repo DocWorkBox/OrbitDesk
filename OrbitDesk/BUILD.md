@@ -8,12 +8,13 @@
 
 运行 `node --test OrbitDesk/ui/test_model.cjs` 验证模型、纹理、运动和本地加载限制。验收窗口支持 `model` 场景，检查前后视图、转轴、开合、配色和放大画面。缺少硬件加速时需单独检查正面预览。
 
-## 1.0.1 的验收范围
+## 1.0.2 的验收范围
 
-- 当前交付版本为 Windows 1.0.1 和星眸桌宠 V1.0.2。手环包名保持不变，versionName 为 1.0.2，versionCode 为 19。V1 和 V1.0.1 分别使用内部序号 17 和 18。历史测试数字只用于构建、回放和兼容性判断。
+- 当前交付版本为 Windows 1.0.2 和星眸桌宠 V1.0.2。手环包名保持不变，versionName 为 1.0.2，versionCode 为 19。V1 和 V1.0.1 分别使用内部序号 17 和 18。历史测试数字只用于构建、回放和兼容性判断。
 - 原始字体及许可从[小米的 MiSans 页面](https://hyperos.mi.com/font/download)取得。请先阅读并接受适用的许可。首次准备缓存会下载并验证字体。不希望联网时，按 `typography.py` 中的摘要核对 MiSans-Regular.ttf、MiSansVF.ttf 和 MiSans-License.pdf 三个原件，执行 `python -I -B OrbitDesk/typography.py --import-dir 目录`。已准备缓存时执行 `python -I -B OrbitDesk/typography.py` 可为本地编译复制资源。源代码不打包字体原件。不要把字体单独上传到 Releases。
 - 原生界面使用进程内私有字体。主窗口通过只读共享内存读取完整可变字体，`--render-test` 的退出码 36 代表字体未就绪。验收模式只打开隔离的离屏窗口。可用 `ORBIT_TEST_SCENE=live` 搭配 `ORBIT_TEST_RELEASE=new`、`current` 或 `offline`，检查正式版提示、无更新和联网失败。无需提供实际仓库或联网。
 - 「维护与诊断」使用固定公开仓库 `DocWorkBox/OrbitDesk`。首次可直接检查，每天自动检查默认关闭。只允许存储布尔开关，忽略其他旧来源的版本缓存与自动检查设置。通过 GitHub HTTPS 读取最近 30 条发布记录，忽略预发布和草稿，独立核对电脑与桌宠资源名。发布正文中的链接和安装命令不会被执行。固定来源、未发布、网络失败、通话中延迟与离线回归见 test_releases.py、test_worker.py 和 ui/test_ui.cjs。
+- 电脑端在用户点击「立即更新」后才下载。发布工具对版本、完整 ZIP、安装清单和增量包信息签名。桌面端用内置公钥验签，在同级临时目录还原和自检。更新进程等原程序退出后切换目录。新窗口完成首屏渲染并回报后才确认成功。测试入口见 test_desktop_update.py、test_delta.py、test_update_feed.py、test_update_integration.py 和 qa/TestUpdateHandoff.cs。
 
 - V1.0.2 可在直连期间启用[手环加速度计](https://iot.mi.com/vela/quickapp/zh/features/system/sensor.html)。手环测量静止基线后识别左右摇晃。识别成功播放「完成」笑脸约 2.4 秒。动作互动默认关闭，电脑按手环记住开关与灵敏度，收到新回执后恢复。脚本会校验带编号的回传，动作测试包括两种量纲、重复动作、通话优先、过期回调和关闭订阅。传感器动作的可靠性要在目标手环上复核。
 - 桌宠 V1 采用八套内置素材及单独确认的可选图片缓存。电脑导入、手环切换及同步需分别核对回执。保留 v13 升级路径。安装后回到应用列表时，界面提示在手环打开桌宠。
@@ -404,7 +405,7 @@ python -B -m unittest OrbitDesk.test_localplugin OrbitDesk.test_events OrbitDesk
 python -B -m OrbitDesk.check_localplugin --package
 $env:ORBIT_TEST_PAGES='1'
 $env:ORBIT_TEST_DIR=(Resolve-Path .\OrbitDesk\.build).Path
-$result=Start-Process -FilePath (Resolve-Path .\outputs\OrbitDesk-1.0.1-win64\OrbitDesk.exe).Path -ArgumentList '--render-test' -WindowStyle Hidden -PassThru -Wait
+$result=Start-Process -FilePath (Resolve-Path .\outputs\OrbitDesk-1.0.2-win64\OrbitDesk.exe).Path -ArgumentList '--render-test' -WindowStyle Hidden -PassThru -Wait
 $result.ExitCode
 ~~~
 

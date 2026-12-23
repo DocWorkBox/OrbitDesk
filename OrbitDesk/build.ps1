@@ -2,7 +2,7 @@ param([switch]$EngineOnly,[switch]$ReuseEngine,[switch]$WithPhone)
 $ErrorActionPreference="Stop"
 $base=Split-Path $PSScriptRoot
 $ptt=Join-Path $base 'work\ptt'
-$dist=Join-Path $base 'outputs\OrbitDesk-1.0.1-win64'
+$dist=Join-Path $base 'outputs\OrbitDesk-1.0.2-win64'
 $build=Join-Path $PSScriptRoot '.build'
 $oldTmp=$env:TMP
 $oldTemp=$env:TEMP
@@ -86,7 +86,9 @@ try {
     & "$PSScriptRoot\prepare_qr.ps1" -Destination $dist
     $winrt=@("/r:$meta","/r:$fw\System.Runtime.dll","/r:$fw\System.Runtime.InteropServices.WindowsRuntime.dll","/r:$fw\System.Runtime.WindowsRuntime.dll","/r:$fw\System.Threading.Tasks.dll")
     . "$PSScriptRoot\compiler.ps1"
-    & $orbitCompiler @orbitCompilerArgs /nologo "/resource:$PSScriptRoot\.build\type\MiSans-Regular.ttf,Orbit.MiSans" "/resource:$PSScriptRoot\.build\type\MiSansVF.ttf,Orbit.MiSansVF" "/resource:$PSScriptRoot\model3d\OrbitDesk.glb,Orbit.Model" /platform:x64 /target:winexe /codepage:65001 /optimize+ /debug- "/out:$dist\OrbitDesk.exe" "/win32icon:$PSScriptRoot\brand\OrbitDesk.ico" "/resource:$PSScriptRoot\brand\OrbitDesk.ico,Orbit.Brand" /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$dist\Microsoft.Web.WebView2.Core.dll" "/r:$dist\Microsoft.Web.WebView2.WinForms.dll" "$PSScriptRoot\Desk.cs" "$PSScriptRoot\Night.cs" "$PSScriptRoot\OrbitFolders.cs" "$PSScriptRoot\VoicePulse.cs" "$PSScriptRoot\UploadPipe.cs" "$PSScriptRoot\BandVault.cs" "$PSScriptRoot\BandShare.cs" "$PSScriptRoot\ConfirmBandShare.cs" "$PSScriptRoot\OwnerWindow.cs" "/r:$dist\zxing.dll" "$PSScriptRoot\PanelSignal.cs" "$PSScriptRoot\PhoneKit.cs" "$PSScriptRoot\SpeakerFlow.cs" "$PSScriptRoot\WindowsSpeaker.cs" "$PSScriptRoot\NearbyProbe.cs" @winrt @optional
+    & $orbitCompiler @orbitCompilerArgs /nologo /platform:x64 /target:exe /codepage:65001 /optimize+ /debug- "/out:$build\OrbitUpdate.exe" /r:System.Windows.Forms.dll "$PSScriptRoot\Deployment.cs" "$PSScriptRoot\UpdateSwap.cs"
+    if($LASTEXITCODE -ne 0){throw 'Update worker failed to compile'}
+    & $orbitCompiler @orbitCompilerArgs /nologo "/resource:$build\OrbitUpdate.exe,Orbit.Update" "/resource:$PSScriptRoot\.build\type\MiSans-Regular.ttf,Orbit.MiSans" "/resource:$PSScriptRoot\.build\type\MiSansVF.ttf,Orbit.MiSansVF" "/resource:$PSScriptRoot\model3d\OrbitDesk.glb,Orbit.Model" /platform:x64 /target:winexe /codepage:65001 /optimize+ /debug- "/out:$dist\OrbitDesk.exe" "/win32icon:$PSScriptRoot\brand\OrbitDesk.ico" "/resource:$PSScriptRoot\brand\OrbitDesk.ico,Orbit.Brand" /r:System.Security.dll /r:System.Web.Extensions.dll /r:System.Windows.Forms.dll /r:System.Drawing.dll "/r:$dist\Microsoft.Web.WebView2.Core.dll" "/r:$dist\Microsoft.Web.WebView2.WinForms.dll" "$PSScriptRoot\Desk.cs" "$PSScriptRoot\DesktopUpdate.cs" "$PSScriptRoot\Deployment.cs" "$PSScriptRoot\Night.cs" "$PSScriptRoot\OrbitFolders.cs" "$PSScriptRoot\VoicePulse.cs" "$PSScriptRoot\UploadPipe.cs" "$PSScriptRoot\BandVault.cs" "$PSScriptRoot\BandShare.cs" "$PSScriptRoot\ConfirmBandShare.cs" "$PSScriptRoot\OwnerWindow.cs" "/r:$dist\zxing.dll" "$PSScriptRoot\PanelSignal.cs" "$PSScriptRoot\PhoneKit.cs" "$PSScriptRoot\SpeakerFlow.cs" "$PSScriptRoot\WindowsSpeaker.cs" "$PSScriptRoot\NearbyProbe.cs" @winrt @optional
     if($LASTEXITCODE -ne 0){throw 'Desk failed to compile'}
     $p=Start-Process -FilePath "$dist\OrbitDesk.exe" -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru -RedirectStandardError (Join-Path $build 'desk-selftest.err')
     if($p.ExitCode -ne 0){throw "Desk and engine smoke test failed $($p.ExitCode)"}

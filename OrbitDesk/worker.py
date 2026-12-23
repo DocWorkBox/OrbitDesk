@@ -509,6 +509,10 @@ def handle(data,*,progress=None):
 
 
 def main():
+    if sys.argv[1:]==["--prepare-desktop"]:
+        if not FROZEN:return 2
+        from OrbitDesk import desktop_update
+        return desktop_update.run(APP_DIR,ROOT,check_desktop,sys.stdin.buffer,sys.stdout.buffer)
     if sys.argv[1:] == ["--owner-window"]:
         # Dedicated, bounded native dialogue. No access via the web dispatcher.
         from OrbitDesk.band.owner import main as owner_window
@@ -537,13 +541,13 @@ def main():
             if m.feed(bytes(32000)):return 8
         print("KWS_OK",len(web.KWS),"BAND_OK",dry_run()["version"],"PACKS",len(facepacks.run(["catalog"])["packs"]))
         return 0
-    if sys.argv[1:] in (["--standby"],["--login"]):
+    if sys.argv[1:] in (["--standby"],["--login"],["--restore-standby"]):
         if not web.BIND.is_file():return 4
         login=sys.argv[1]=="--login"
         if login and not read_settings()["autostart"]:return 0
         if not docks.chosen(web.HOME):return 5
         if FROZEN:observations.start_local()
-        station.main("login" if login else "start")
+        station.main("login" if login or sys.argv[1]=="--restore-standby" else "start")
         return 0
     metered=sys.argv[1:]==["--request-progress"]
     if not metered and sys.argv[1:]!=["--request"]:return 2

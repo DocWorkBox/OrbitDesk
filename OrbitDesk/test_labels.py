@@ -8,7 +8,7 @@ from OrbitDesk import VERSION, band
 
 class ReleaseLabel(unittest.TestCase):
     def test_release_one(self):
-        self.assertEqual(VERSION, '1.0.1')
+        self.assertEqual(VERSION, '1.0.2')
         self.assertEqual(band.VERSION,19)
         self.assertIn((10,19),band.DISPLAY_BUILDS)
         self.assertIn((10,16),band.DISPLAY_BUILDS)

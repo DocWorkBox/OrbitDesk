@@ -4,9 +4,9 @@ using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 
 [assembly: System.Reflection.AssemblyProduct("星眸桌搭 · Orbit Desk")]
-[assembly: System.Reflection.AssemblyVersion("1.0.1.0")]
-[assembly: System.Reflection.AssemblyFileVersion("1.0.1")]
-[assembly: System.Reflection.AssemblyInformationalVersion("1.0.1")]
+[assembly: System.Reflection.AssemblyVersion("1.0.2.0")]
+[assembly: System.Reflection.AssemblyFileVersion("1.0.2")]
+[assembly: System.Reflection.AssemblyInformationalVersion("1.0.2")]
 #if ORBIT_INSTALLER
 [assembly: System.Reflection.AssemblyTitle("星眸桌搭安装程序")]
 #elif ORBIT_Setup

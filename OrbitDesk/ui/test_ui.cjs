@@ -56,6 +56,25 @@ test('recovery is visible before any device has been paired and never sends pair
   assert.ok(requests.every(x=>x.action==='status'));
 });
 
+test('factory desk mode recovery stays readable offline and preserves the existing band binding',async()=>{
+  const {data,$,poll,requests,nav}=boot();await settle();
+  data.desktopOnly=true;data.band.devices=[];await poll();await nav.devices.emit();
+  const panel=markup.match(/<section[^>]*id="pc-check"[^>]*>([\s\S]*?)<\/section>/);
+  const help=panel?.[1].match(/<details id="pc-desk-recovery">([\s\S]*?)<\/details>/);
+  assert.ok(help,'include the factory desk mode FAQ in the computer connection card');
+  assert.match(help[1],/<summary>[^<]*原厂桌搭模式[^<]*联动[^<]*<\/summary>/);
+  assert.match(help[1],/设置 → 系统操作 → 重启.*普通表盘/s);
+  assert.match(help[1],/重试联动.*立即联动.*手环.*✓.*星眸桌宠.*已联动/s);
+  assert.match(help[1],/不要.*连接新手机.*解绑.*恢复出厂/);
+  assert.doesNotMatch(help[1],/<button|<iframe|<a |<input|<form/);
+  const faq=$('pc-desk-recovery');
+  assert.equal($('pc-check').hidden,false);
+  assert.ok(!faq.hidden);
+  faq.open=true;data.band.devices=[{...band,saved:true}];await poll();
+  assert.equal(faq.open,true);
+  assert.ok(requests.every(x=>x.action==='status'));
+});
+
 test('direct status tracks current selection and requires a fresh pet receipt',async()=>{
   const {data,$,poll,requests}=boot();await settle();data.desktopOnly=true;
   data.band.devices=[];await poll();
@@ -3429,6 +3448,89 @@ test('voice overview separates detector activity, recovery and an actual call',a
     data.voice={...active,...change};await poll();assert.equal($('wake-now').textContent,'');
   }
   data.voice=active;data.dock.online=false;await poll();assert.equal($('wake-now').textContent,'');
+});
+async function pcRelease() {
+  const t=boot();await settle();
+  t.data.desktopOnly=true;t.data.appVersion='1.0.2';
+  t.data.updates={auto:false,checked:1900000000,problem:'',pc:'1.1.0',pcNew:true,petNew:false};
+  t.replies.installDesktop=()=>({defer:true});
+  t.click=async(id,trust=true)=>{t.$(id).events.click({isTrusted:trust});await settle();};
+  await t.poll();await t.nav.diag.emit();
+  return t;
+}
+test('desktop update acknowledges an actual first render and only then reports success',async()=>{
+  const {$,data,replies,poll,hostMessage,requests}=await pcRelease();
+  assert.ok(!requests.some(x=>x.action==='desktopRendered'));
+  data.updates.pcNew=false;data.desktopStarting=true;
+  replies.desktopRendered=()=>({defer:true});await poll();await poll();
+  const ready=requests.filter(x=>x.action==='desktopRendered');
+  assert.equal(ready.length,1);
+  assert.deepEqual(ready[0].args,{});
+  assert.doesNotMatch($('desktop-update-tip').textContent,/已更新/);
+  hostMessage({id:ready[0].id,ok:true,accepted:true});await settle();
+  assert.match($('notice').textContent,/已更新.*1\.0\.2/);
+});
+test('desktop update needs an explicit action, a real PC release and an idle desktop',async()=>{
+  const {$,data,requests,click,poll}=await pcRelease();
+  assert.ok($('release-install'),'show the desktop update button');
+  assert.equal($('release-install').disabled,false);
+  assert.match($('desktop-update-tip').textContent,/增量.*完整.*备份.*重启/);
+  await click('release-install',false);
+  for(const change of [{pcNew:false,petNew:true},{pc:'1.1.0.exe'},{problem:'network'},{checked:0}]){
+    const before=data.updates;data.updates={...before,...change};await poll();
+    assert.equal($('release-install').disabled,true);await click('release-install');data.updates=before;
+  }
+  data.voice={running:true,state:'SPEAKING',fresh:true};await poll();
+  assert.equal($('release-install').disabled,true);await click('release-install');
+  data.voice.running=false;await poll();
+  $('keyword').value='大西瓜';await $('keyword').emit('input');
+  assert.equal($('release-install').disabled,true);assert.match($('desktop-update-tip').textContent,/保存/);
+  await $('discard').emit();assert.equal($('release-install').disabled,false);
+  assert.ok(requests.every(x=>x.action==='status'));
+});
+test('desktop update displays only its own progress, fallback and cancellation',async()=>{
+  const {$,click,requests,hostMessage}=await pcRelease();
+  await click('release-install');await click('release-install');
+  const installs=requests.filter(x=>x.action==='installDesktop');
+  assert.equal(installs.length,1);assert.deepEqual(installs[0].args,{version:'1.1.0'});
+  const id=installs[0].id;
+  const step=(phase,value=0,total=0,to=id)=>hostMessage({event:'desktopUpdate',phase,value,total,id:to});
+  assert.equal($('desktop-update-meter').hidden,false);
+  assert.equal($('release-check').disabled,true);assert.equal($('release-cancel').disabled,false);
+  step('delta',102400,409600);
+  assert.match($('desktop-update-phase').textContent,/增量/);
+  assert.match($('desktop-update-size').textContent,/100 KB.*400 KB.*25%/);
+  step('full',0,1024,id+800);step('delta',409601,409600);step('invalid');
+  assert.match($('desktop-update-size').textContent,/25%/);
+  step('fallback');step('full',1048576,2097152);
+  assert.match($('desktop-update-phase').textContent,/完整/);
+  assert.match($('desktop-update-size').textContent,/50%/);
+  await click('release-cancel',false);
+  assert.ok(!requests.some(x=>x.action==='cancelDesktop'));
+  await click('release-cancel');await click('release-cancel');
+  assert.equal(requests.filter(x=>x.action==='cancelDesktop').length,1);
+  hostMessage({id,ok:false,error:'UPDATE_CANCELLED'});await settle();
+  assert.match($('desktop-update-tip').textContent,/已取消/);
+  assert.equal($('desktop-update-meter').hidden,true);assert.equal($('release-install').disabled,false);
+});
+test('desktop update keeps restarting locked, gives actionable errors, and shows a verified start once',async()=>{
+  const {$,click,requests,hostMessage,data,poll}=await pcRelease();
+  for(const [code,expect] of [['UPDATE_MANUAL',/发布页/],['UPDATE_SIGNATURE',/签名/],['UPDATE_BUSY',/占用|正在/]]){
+    await click('release-install');
+    hostMessage({id:requests.findLast(r=>r.action==='installDesktop').id,ok:false,error:code});await settle();
+    assert.match($('desktop-update-tip').textContent,expect);assert.equal($('release-install').disabled,false);
+  }
+  await click('release-install');
+  const id=requests.findLast(r=>r.action==='installDesktop').id;
+  hostMessage({id,event:'desktopUpdate',phase:'restart',value:0,total:0});
+  assert.ok($('release-cancel').hidden || $('release-cancel').disabled);
+  assert.match($('desktop-update-phase').textContent,/重启/);
+  hostMessage({id,ok:true,restarting:true});await settle();
+  assert.equal($('release-install').disabled,true);
+  const fresh=await pcRelease();
+  fresh.data.desktopUpdated=true;fresh.data.updates.pcNew=false;fresh.data.appVersion='1.1.0';await fresh.poll();
+  assert.match(fresh.$('desktop-update-tip').textContent,/已更新.*1\.1\.0/);
+  assert.equal(fresh.$('release-install').disabled,true);
 });
 test('the title bar identifies PC and band releases, never silently downloads or starts a check',async()=>{
   const {data,$,poll,requests}=boot();await settle();

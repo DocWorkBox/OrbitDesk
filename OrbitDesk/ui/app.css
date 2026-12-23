@@ -665,6 +665,18 @@ nav [data-page="diag"] {position:relative}
 .release-grid p {overflow-wrap:anywhere;margin-top:2px;font-variant-numeric:tabular-nums}
 .release-grid [data-new="yes"] {color:var(--accent)}
 #release-result {margin-top:18px;overflow-wrap:anywhere}
+#desktop-update-tip {margin-top:5px;font-size:13px;overflow-wrap:anywhere}
+#desktop-update-tip[data-tone="warn"] {color:var(--warn)}
+#desktop-update-tip[data-tone="done"] {color:var(--success)}
+#desktop-update-meter {margin-top:16px; padding:14px 16px 16px; border-radius:15px; background:var(--tint)}
+#desktop-update-meter .line {gap:5px 12px}
+#desktop-update-phase {font-size:14px;font-weight:570}
+#desktop-update-size {font-size:13px;color:var(--accent);font-variant-numeric:tabular-nums}
+#desktop-update-progress {display:block;width:100%;margin-top:10px;height:7px;accent-color:var(--blue)}
+#release-actions {gap:8px 12px}
+#release-page {padding:7px 4px}
+#release-center[data-updating="yes"] #release-result {color:var(--accent)}
+@media(max-width:480px){#release-actions button:not(.link){flex:1 1 auto}#release-page{padding-inline:0}}
 #release-options {border-top:1px solid var(--line);margin-top:19px;padding-top:17px}
 #about summary {font-size:14px;font-weight:560;cursor:pointer}
 #release-options label {display:block;font-weight:560;cursor:pointer}

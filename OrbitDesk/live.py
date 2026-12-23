@@ -9,7 +9,7 @@ import subprocess
 import sys
 import time
 import threading
-from OrbitDesk import checkfaces, receipts
+from OrbitDesk import checkfaces, receipts, update_idle
 from OrbitDesk.pace import WorkFeed
 from OrbitDesk.band import PACKAGE, KNOWN_BUILDS, CACHE_BUILDS, EIGHT_PACK_BUILDS, MOTION_BUILDS, SENSITIVITY_BUILDS, VERSION, BandError
 from OrbitDesk.band import theme, health
@@ -778,6 +778,9 @@ class FaceFeed:
     def readline(self,size):
         while not STOP.exists() and not self.finished.is_set():
             if self.pause_path is not None and self.pause_path.exists():return b""
+            if update_idle.pause("band"):
+                self.paused_for_update=True
+                return b""
             state,self.skin=self.current()
             if self.command_book is not None and self.build in MOTION_BUILDS and time.monotonic()>=self.poll_motion:
                 self.poll_motion=time.monotonic()+.35
@@ -943,6 +946,11 @@ def serve(source,proof=None):
                 query.update(allow_session="SPP",confirm_model="N66",confirm=PACKAGE)
                 end=execute("link",query,stream=stream,emit=emit).get("reason")
             else:raise BandError("INVALID_INPUT")
+            # The watcher may resume an approved direct session after update.
+            # An explicit stop, hide or exit always wins.
+            if (end=="input_closed" and getattr(stream,"paused_for_update",False) and
+                    not STOP.exists() and data.get("ack") and data.get("route")=="direct"):
+                end=None
             data["end"]=end if end in health.ENDS else None
             if end in ("hidden_again","no_new_frames"):
                 data.update(state="ERROR",error="RECOVERY_FAILED")

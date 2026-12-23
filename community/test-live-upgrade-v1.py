@@ -1,7 +1,7 @@
-"""Offline V1.0.1 to V1.0.2 QA for the trusted 1.0.1 source and unpacked release.
+"""Offline V1.0.1 to V1.0.2 QA for the trusted 1.0.2 source and unpacked release.
 Run from the source root with Python 3.12 and Node installed:
     python -I -B -X utf8 community/test-live-upgrade-v1.py path/to/portable
-The only positional argument is an unpacked 1.0.1 directory.
+The only positional argument is an unpacked 1.0.2 directory.
 Run in a fresh process. The source tree must be trusted. The script uses a
 pinned app bundle, simulated radio and isolated settings. It never dials or
 opens a real device. A passed result cannot prove a physical screen is lit.
