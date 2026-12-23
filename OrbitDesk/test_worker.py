@@ -468,7 +468,8 @@ class DeskTests(unittest.TestCase):
                     dock_render=True,dock_audible=True,other_capture=False,other_render=False,
                     foreign_capture=False,foreign_render=False)
         self.assertTrue(w.web.safe(sample))
-        for key,val in (("dock_roles",1),("foreign_render",True),("other_capture",True),
+        self.assertTrue(w.web.safe(dict(sample,dock_roles=7)))
+        for key,val in (("dock_roles",8),("foreign_render",True),("other_capture",True),
                         ("unlocked",False),("dock_speakers",2),("ok",False)):
             self.assertFalse(w.web.safe(dict(sample,**{key:val})))
 

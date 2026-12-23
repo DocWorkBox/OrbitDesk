@@ -268,12 +268,13 @@ ISSUES=frozenset(("METER","LOCK","DEFAULT","INPUT_CHANGED","OUTPUT_CHANGED","INP
 def route_problem(d,*,idle=False):
     """Return the first failed guard. Never forward endpoint names, PIDs or exception text."""
     if (type(d) is not dict or d.get("ok") is not True
-        or any(type(d.get(k)) is not int or d[k]<0 for k in ("dock_mics","dock_speakers","dock_roles"))
+        or not call.valid_roles(d)
+        or any(type(d.get(k)) is not int or d[k]<0 for k in ("dock_mics","dock_speakers"))
         or any(type(d.get(k)) is not bool for k in ("unlocked","dock_capture","dock_render",
             "dock_audible","other_capture","other_render","foreign_render","foreign_capture"))):
         return "METER"
     if not d["unlocked"]:return "LOCK"
-    if d["dock_roles"]:return "DEFAULT"
+
     if d["other_capture"]:return "INPUT_CHANGED"
     if d["other_render"]:return "OUTPUT_CHANGED"
     if d["foreign_capture"]:return "INPUT_BUSY"

@@ -215,7 +215,7 @@ class Meter:
         self.finished=False
     def receive(self,*args):
         d=self.desktop
-        if not d.armed:return json.dumps(dict(IDLE,dock_roles=1 if d.case=="DEFAULT" else 0))
+        if not d.armed:return json.dumps(dict(IDLE,dock_roles=7 if d.case=="DEFAULT" else 0))
         time.sleep(.085)
         age=time.monotonic()-d.started
         if d.case in ("STAGGER","ONE_PORT","FOREIGN_LATE") and age>=1.2:
@@ -232,11 +232,13 @@ class Meter:
                 d.fixture.expect("HANGUP","OK")
                 d.fixture.expect("STATUS","ARMED")
                 self.finished=True
-            return json.dumps(IDLE)
+            return json.dumps(dict(IDLE,dock_roles=7 if d.case=="DEFAULT" else 0))
         assert d.fixture.ask("RESULT")=="DUPLEX"
         return json.dumps(dict(IDLE,dock_capture=True,dock_render=age>.25,
                # Give the 650 ms in-call UI probe a distinct, silent listen interval.
-               dock_audible=age>(1.02 if d.case=="PASS" else .76),
+               dock_audible=age>(1.02 if d.case in ("PASS","DEFAULT") else .76),
+               unresolved_roles=7 if d.case=="DEFAULT" and age<.4 else 0,
+               dock_roles=7 if d.case=="DEFAULT" and .4<=age<1.35 else 0,
                foreign_capture=d.case=="BUSY" and age>.9))
     def close(self):
         assert self.desktop.released or self.desktop.returned
@@ -338,26 +340,26 @@ def turn(fixture,trigger,case,data=None,rounds=1,rotations=0):
         assert signal=="KEYWORD",(signal,report.states)
         assert len(streams)==(1 if data else 0)
         assert report.last_trigger==trigger
-        expected={"PASS":"ENDED","DEFAULT":"ROUTE_CONFLICT","BUSY":"ROUTE_CONFLICT",
+        expected={"PASS":"ENDED","DEFAULT":"ENDED","BUSY":"ROUTE_CONFLICT",
                   "CHANGED":"DIAL_REFUSED","LOST":"MEDIA_LOST","PORTS":"ROUTE_CONFLICT",
                   "STAGGER":"ROUTE_CONFLICT","ONE_PORT":"ROUTE_CONFLICT","FOREIGN_LATE":"ROUTE_CONFLICT"}[case]
         assert report.last_result==expected,(report.last_result,expected,report.states)
-        assert desktop.dials==(0 if case in ("DEFAULT","CHANGED") else 1)
-        if case=="PASS":
+        assert desktop.dials==(0 if case=="CHANGED" else 1)
+        if case in ("PASS","DEFAULT"):
             assert report.prepared==report.heard==report.duplex==1 and report.ui_ok
             verify_turns(report.feed,report.changes,1)
-        if case in ("DEFAULT","CHANGED"):
+        if case=="CHANGED":
             assert not report.ui_ok and not report.duplex and not report.heard
-        if split or case in ("BUSY","LOST","DEFAULT","CHANGED","PORTS"):
+        if split or case in ("BUSY","LOST","CHANGED","PORTS"):
             assert report.changes[-1]=="interrupted",report.changes
         assert report.attempt["result"]==expected
-        if case=="PASS":
+        if case in ("PASS","DEFAULT"):
             assert 0<=report.attempt["dial"]<=report.attempt["capture"]<=report.attempt["duplex"]<=report.attempt["signal"]<=report.attempt["finish"]
             assert 0<=report.attempt["ui"]<=report.attempt["finish"]
         proof=report.trial.verdict()
         assert report.trial.done and proof["result"]==expected,(proof,report.states)
         assert proof["timing_ms"]=={k:v for k,v in report.attempt.items() if k in w.station.CALL_POINTS}
-        expected_issue={"BUSY":"INPUT_BUSY","DEFAULT":"DEFAULT","PORTS":"PORTS_LOST"}.get(case)
+        expected_issue={"BUSY":"INPUT_BUSY","PORTS":"PORTS_LOST"}.get(case)
         if split:
             assert len(after)==1 and report.duplex==report.heard==1 and desktop.released
             expected_issue="PORTS_LOST" if case=="STAGGER" else "SPEAKER_LOST"
@@ -367,7 +369,7 @@ def turn(fixture,trigger,case,data=None,rounds=1,rotations=0):
         assert report.attempt.get("issue")==expected_issue
         assert set(report.attempt)==set(proof["timing_ms"])|{"result"}|({"issue"} if expected_issue else set())|({"first_issue"} if case=="STAGGER" else set())
         if case=="PORTS":assert report.heard and report.ui_ok and report.duplex==1
-        assert proof["clean_end"]==(case=="PASS")
+        assert proof["clean_end"]==(case in ("PASS","DEFAULT"))
         assert proof["signal_confirmed"]==report.ui_ok
         print(trigger,case,expected,proof["step"],",".join(report.changes),flush=True)
         return tuple(report.changes)

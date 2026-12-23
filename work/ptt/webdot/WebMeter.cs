@@ -308,16 +308,24 @@ internal static class WebMeter {
         readonly BrowserTree browser;
         public Reading(BrowserTree owner) {browser=owner;}
         public bool foreignRender,foreignCapture,unlocked;
-        public int dockDefaults;
+        public int dockDefaults,unresolvedRoles;
+        // Windows can drop a display endpoint before electing another default.
+        // Role lookups only drive a notice. CheckFlow independently verifies
+        // the selected physical endpoints and every active session.
         void Defaults(IDevices devices) {
             stage="playback_roles";
             for(int role=0;role<3;role++){
                 IDevice d=null;
                 try{
                     devices.GetDefaultAudioEndpoint(0,role,out d);
+                    if(d==null){unresolvedRoles|=1<<role;continue;}
                     string label=EndpointLabel(d);
-                    if(Match(label,false))dockDefaults|=1<<role;
-                }finally{Release(d);}
+                    if(String.IsNullOrEmpty(label))unresolvedRoles|=1<<role;
+                    else if(Match(label,false))dockDefaults|=1<<role;
+                }catch(COMException){unresolvedRoles|=1<<role;}
+                catch(InvalidOperationException){unresolvedRoles|=1<<role;}
+                catch(UnauthorizedAccessException){unresolvedRoles|=1<<role;}
+                finally{Release(d);}
             }
         }
         public bool mic,speaker,audible,elseMic,elseSpeaker,shared;
@@ -417,7 +425,7 @@ internal static class WebMeter {
                 +",\"dock_audible\":"+Bit(audible)+",\"other_capture\":"+Bit(elseMic)+",\"other_render\":"+Bit(elseSpeaker)
                 +",\"foreign_render\":"+Bit(foreignRender)+",\"foreign_capture\":"+Bit(foreignCapture)+",\"unlocked\":"+Bit(unlocked)
                 +",\"dock_zero\":"+Bit(zeroBoundary && speaker && !audible && !nonzero && error==null && !shared)
-                +",\"dock_roles\":"+dockDefaults
+                +",\"dock_roles\":"+dockDefaults+",\"unresolved_roles\":"+unresolvedRoles
                 +",\"diagnostic\":"+(shared?"\"shared_session_excluded\"":"null")
                 +",\"dock_mics\":"+mics+",\"dock_speakers\":"+speakers+",\"error\":"+(error==null?"null":"\""+error+"\"")+"}";
         }

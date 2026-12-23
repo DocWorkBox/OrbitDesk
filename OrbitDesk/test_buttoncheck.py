@@ -167,7 +167,7 @@ class KeyCheck(TestCase):
     def test_bad_request_no_dock_busy_and_locked_fail_closed(self):
         for obj in ({},{"confirmed":1},{"confirmed":True,"key":"call"},{"confirmed":False},None):
             self.assertFalse(self.api.run(obj,self.ready,lambda:False)["ok"])
-        for p,reason in (({"dock_mics":0},"DOCK_OFFLINE"),({"dock_roles":1},"CHECK_DEFAULT_OUTPUT"),
+        for p,reason in (({"dock_mics":0},"DOCK_OFFLINE"),({"dock_roles":8},"NO_METER"),
                          ({"unlocked":False},"LOCKED"),({"foreign_capture":True},"MIC_BUSY")):
             with patch.dict(self.snapshot.return_value,p):
                 self.assertEqual(self.trial()["error"],reason)

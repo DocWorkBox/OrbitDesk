@@ -181,7 +181,8 @@ class LiveTest(unittest.TestCase):
         self.assertEqual(live.desired(102.8,{},dict(ended,at=102)),"idle")
         self.assertEqual(live.desired(100,{},dict(ended,state="DIALING")),"waiting")
         self.assertEqual(live.desired(100,{},dict(ended,attempt={})),"idle")
-        for reason in ("DOCK_OFFLINE","CHECK_DEFAULT_OUTPUT","RECONNECTING","NO_DUPLEX",
+        self.assertEqual(live.desired(100,{},dict(state="CHECK_DEFAULT_OUTPUT",at=100)),"idle")
+        for reason in ("DOCK_OFFLINE","RECONNECTING","NO_DUPLEX",
                        "ROUTE_CONFLICT","WEB_NOT_READY","MEDIA_LOST","DOCK_CHANGED","NO_METER"):
             self.assertEqual(live.desired(100,{"at":99,"state":"working"},dict(ended,state=reason)),"interrupted",reason)
         self.assertEqual(live.desired(100,{},dict(ended,at=25,state="DOCK_OFFLINE")),"idle")
@@ -216,10 +217,10 @@ class LiveTest(unittest.TestCase):
     def test_dock_failure_during_disabled_standby_survives_previews_and_recovers(self):
         meter=live.DockSignal()
         good=dict(ok=True,dock_mics=1,dock_speakers=1,dock_roles=0)
-        for row in ({},dict(ok=False),good,dict(good,dock_mics=True)):
+        for row in ({},dict(ok=False),good,dict(good,dock_mics=True),dict(good,dock_roles=1)):
             meter.record(101,row)
             self.assertFalse(meter.offline(101))
-        for row in (dict(good,dock_mics=0),dict(good,dock_speakers=0),dict(good,dock_roles=1)):
+        for row in (dict(good,dock_mics=0),dict(good,dock_speakers=0),dict(good,dock_mics=2,dock_roles=1)):
             meter.record(102,row)
             self.assertTrue(meter.offline(102))
             self.assertFalse(meter.offline(107))

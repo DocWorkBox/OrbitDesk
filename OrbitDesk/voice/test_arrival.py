@@ -200,7 +200,7 @@ class Arrival(unittest.TestCase):
         self.pair.assert_not_called()
 
     def test_only_a_new_full_snapshot_can_continue(self):
-        for device in (dict(foreign_capture=True),dict(dock_roles=1),dict(foreign_render=True),
+        for device in (dict(foreign_capture=True),dict(dock_roles=8),dict(foreign_render=True),
                        dict(unlocked=False),dict(dock_mics=2),dict(other_render=True),{}):
             self.t=0
             s.OFF.unlink(missing_ok=True)

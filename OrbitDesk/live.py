@@ -39,7 +39,7 @@ DIALING=frozenset(("KEY","TRAY","PANEL","KEYWORD","DIALING","WAIT_FOR_USER_CALL"
 SPEECH={**dict.fromkeys(DIALING,"waiting"),"LISTENING":"thinking","SPEAKING":"working","FACE":"done"}
 CALL_FAILURES=station.WEB_FAILURES|frozenset(("WEB_NOT_READY","DIAL_REFUSED","NO_CALL","NO_DUPLEX","MEDIA_LOST",
     "ROUTE_CONFLICT","METER_UNAVAILABLE","OTHER_DEVICE","CALL_LIMIT","CLOSED","DETECTOR_STALLED"))
-CONNECTION_ERRORS=frozenset(("DOCK_OFFLINE","DOCK_CHANGED","RECONNECTING","RECONNECT_FAILED","CHECK_DEFAULT_OUTPUT",
+CONNECTION_ERRORS=frozenset(("DOCK_OFFLINE","DOCK_CHANGED","RECONNECTING","RECONNECT_FAILED",
     "AUDIO_ROUTE","CHECK_REQUIRED","NO_METER","NO_MIC","NO_SPEAKER","NOT_READY","SETTINGS_UNAVAILABLE",
     "NOT_BOUND","MIC_ERROR","MIC_TIMEOUT","MIC_DENIED","SPEAKER_LOST","MIC_LOST","PORTS_LOST"))
 END_SMILE=2.8
@@ -606,8 +606,8 @@ class DockSignal:
     def record(self,now,sample):
         if (not isinstance(sample,dict) or sample.get("ok") is not True or
                 any(type(sample.get(k)) is not int or sample[k]<0 for k in
-                    ("dock_mics","dock_speakers","dock_roles"))):return
-        self.last=now if sample["dock_mics"]!=1 or sample["dock_speakers"]!=1 or sample["dock_roles"] else None
+                    ("dock_mics","dock_speakers"))):return
+        self.last=now if sample["dock_mics"]!=1 or sample["dock_speakers"]!=1 else None
 
     def offline(self,now):
         stamp=self.last

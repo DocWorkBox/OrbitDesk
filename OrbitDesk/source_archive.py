@@ -40,7 +40,7 @@ add("work/ptt","DotCallMeter.cs","DockArrival.cs","DockWakeInput.cs","DockAccess
 
 def main():
     (p/"outputs").mkdir(exist_ok=True)
-    path=p/"outputs"/"OrbitDesk-1.0.0-source.zip"
+    path=p/"outputs"/"OrbitDesk-1.0.1-source.zip"
     names={f.relative_to(p).as_posix() for f in paths}
     check_source_copy(p,names)
     check_guides({name:(p/name).read_text("utf8") for name in names

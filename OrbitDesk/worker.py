@@ -151,12 +151,13 @@ def status(scan=False,*,detail=False,export=False):
     voice.update(station.key_summary(listener.get("key_status") if recent else None,listener.get("key_action")))
     limited=audio.ports_only(d)
     online=(limited or audio.valid(d)) and inputs==outputs=="ready"
-    default_clear=online and type(d.get("dock_roles")) is int and d["dock_roles"]==0
-    dock={"online":online,"safe":default_clear and not limited,
+    # Dot uses the elected physical endpoints. A default role is informational.
+    dock={"online":online,"safe":online and not limited and audio.valid_roles(d),
           "suffix":elected,"mic":inputs,"speaker":outputs}
-    if limited and not export:
-        voice["dual_ready"]=False
-        if default_clear:dock["meter_pending"]=True
+    if not export:
+        if online:dock["default_output"]=audio.output_hint(d)
+        if not dock["safe"]:voice["dual_ready"]=False
+        if online and not dock["safe"]:dock["meter_pending"]=True
     hint=listener.get("hint")
     if (not export and voice["fresh"] and voice["state"]=="LOCAL_KEYWORD" and voice["web"] is True
             and voice["bound"] and not voice["panel_only"] and dock["safe"]
@@ -177,10 +178,9 @@ def status(scan=False,*,detail=False,export=False):
     if not export:
         result["updates"]=releases.info(ROOT)
         # Unknown port readings do not prove a disconnect. A deliberately
-        # paused voice service is idle. Audio role conflicts must be surfaced.
+        # paused voice service is idle. Only actual port loss affects the face.
         face=live.call_face(time.time(),listener) if recent else None
-        if elected and (inputs in ("missing","multiple") or outputs in ("missing","multiple")
-                        or (online and type(d.get("dock_roles")) is int and d["dock_roles"]>0)):
+        if elected and (inputs in ("missing","multiple") or outputs in ("missing","multiple")):
             face="interrupted"
         if face:voice["expression"]=face
         ended=listener.get("face_ended_at")

@@ -213,7 +213,7 @@ internal static partial class DotCallMeter {
         readonly WakeOwner wake;
         public Reading(WakeOwner owner) {wake=owner;}
         public bool foreignRender,foreignCapture,unlocked;
-        public int dockDefaults;
+        public int dockDefaults,unresolvedRoles;
         static bool Foreign(IControl c) {
             int state;c.GetState(out state);
             if(state!=1)return false;
@@ -231,15 +231,23 @@ internal static partial class DotCallMeter {
                 }
             } catch {return true;}
         }
+        // Windows can drop a display endpoint before electing another default.
+        // Role lookups only drive a notice. CheckFlow independently verifies
+        // the selected physical endpoints and every active session.
         void Defaults(IDevices devices) {
             stage="playback_roles";
             for(int role=0;role<3;role++){
                 IDevice d=null;
                 try{
                     devices.GetDefaultAudioEndpoint(0,role,out d);
+                    if(d==null){unresolvedRoles|=1<<role;continue;}
                     string label=EndpointLabel(d);
-                    if(Match(label,false))dockDefaults|=1<<role;
-                }finally{Release(d);}
+                    if(String.IsNullOrEmpty(label))unresolvedRoles|=1<<role;
+                    else if(Match(label,false))dockDefaults|=1<<role;
+                }catch(COMException){unresolvedRoles|=1<<role;}
+                catch(InvalidOperationException){unresolvedRoles|=1<<role;}
+                catch(UnauthorizedAccessException){unresolvedRoles|=1<<role;}
+                finally{Release(d);}
             }
         }
         public bool mic,speaker,audible,elseMic,elseSpeaker,shared;
@@ -344,7 +352,7 @@ internal static partial class DotCallMeter {
             return "{\"ok\":"+Bit(error==null)+",\"dock_capture\":"+Bit(mic)+",\"dock_render\":"+Bit(speaker)
                 +",\"dock_audible\":"+Bit(audible)+",\"other_capture\":"+Bit(elseMic)+",\"other_render\":"+Bit(elseSpeaker)
                 +",\"foreign_render\":"+Bit(foreignRender)+",\"foreign_capture\":"+Bit(foreignCapture)+",\"unlocked\":"+Bit(unlocked)
-                +",\"dock_roles\":"+dockDefaults
+                +",\"dock_roles\":"+dockDefaults+",\"unresolved_roles\":"+unresolvedRoles
                 +",\"ports_verified\":"+Bit(PortsVerified)
                 +",\"diagnostic\":"+(shared?"\"shared_session_excluded\"":"null")
                 +",\"dock_mics\":"+mics+",\"dock_speakers\":"+speakers+",\"error\":"+(error==null?"null":"\""+error+"\"")+"}";

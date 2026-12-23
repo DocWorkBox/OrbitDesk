@@ -29,7 +29,7 @@ class Interruption(unittest.TestCase):
             (sample(ok=False,error="private"),"METER"),
             (sample(dock_roles=True),"METER"),(sample(dock_mics=True),"METER"),
             (sample(dock_speakers=1.0),"METER"),(sample(unlocked=False),"LOCK"),
-            (sample(dock_roles=2),"DEFAULT"),(sample(other_capture=True),"INPUT_CHANGED"),
+            (sample(dock_roles=8),"METER"),(sample(other_capture=True),"INPUT_CHANGED"),
             (sample(other_render=True),"OUTPUT_CHANGED"),(sample(foreign_capture=True),"INPUT_BUSY"),
             (sample(foreign_render=True),"OUTPUT_BUSY"),(sample(dock_mics=2),"MULTIPLE"),
             (self.port_loss,"PORTS_LOST"),(sample(dock_mics=0),"MIC_LOST"),

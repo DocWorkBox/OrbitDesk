@@ -16,9 +16,24 @@ def valid(d):
                     ("dock_capture","dock_render","dock_audible","other_capture","other_render")))
 
 
+def valid_roles(d):
+    """The two masks describe Windows defaults, never the selected audio path."""
+    mask,missing=d.get("dock_roles"),d.get("unresolved_roles",0)
+    return (type(mask) is int and type(missing) is int and
+            0<=mask<=7 and 0<=missing<=7 and not (mask & missing))
+
+
+def output_hint(d):
+    if not valid_roles(d):return "unknown"
+    mask=d["dock_roles"]
+    if mask & 3:return "dock"
+    if d.get("unresolved_roles",0) & 3:return "unknown"
+    return "communications" if mask & 4 else "elsewhere"
+
+
 def idle(d):
     return (valid(d) and d.get("unlocked",True) is True and not d.get("foreign_capture")
-        and not d.get("dock_roles") and not d.get("foreign_render") and not any(d[k] for k in
+        and valid_roles(d) and not d.get("foreign_render") and not any(d[k] for k in
         ("dock_capture","dock_render","dock_audible","other_capture","other_render")))
 
 
@@ -39,13 +54,12 @@ class Call:
         self.speaking_until=0
         self.other=False
         self.foreign=False
-        self.default_drift=False
+
 
     def tick(self,d,now):
         if not valid(d):return "METER_UNAVAILABLE"
-        if d.get("foreign_render") or d.get("dock_roles"):
-            self.foreign |= bool(d.get("foreign_render"))
-            self.default_drift |= bool(d.get("dock_roles"))
+        if d.get("foreign_render"):
+            self.foreign=True
             if not d["dock_capture"] and self.last_capture is None:return "ROUTE_CONFLICT"
         if d["other_capture"] or d["other_render"]:
             self.other=True
@@ -71,7 +85,7 @@ def ports_only(d):
     """Checked inventory is useful for display, never for an audio or key lease."""
     return (type(d) is dict and d.get("ok") is False and d.get("ports_verified") is True
             and type(d.get("unlocked")) is bool
-            and type(d.get("dock_roles")) is int and 0<=d["dock_roles"]<=7
+            and valid_roles(d)
             and all(type(d.get(k)) is int and 0<=d[k]<=65535 for k in ("dock_mics","dock_speakers")))
 
 
@@ -80,7 +94,7 @@ def _inventory(blob):
     try:limited=json.loads(blob.decode("utf-8"))
     except (ValueError,RecursionError):return None
     if not ports_only(limited) or limited.get("error")!="owner_80070005":return None
-    return {k:limited[k] for k in ("ok","ports_verified","unlocked","dock_roles","dock_mics","dock_speakers")}
+    return {k:limited[k] for k in ("ok","ports_verified","unlocked","dock_roles","unresolved_roles","dock_mics","dock_speakers") if k in limited}
 
 
 def snapshot(*,timeout=6):

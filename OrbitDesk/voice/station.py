@@ -102,7 +102,8 @@ def call_timing(data):
 
 def reconnectable(d):
     """The selected pair must be fully gone and no audio or ownership doubt can remain."""
-    return (web.route_problem(d)=="PORTS_LOST"
+    # A default still identifying the missing pair is a contradictory report.
+    return (web.route_problem(d)=="PORTS_LOST" and not d["dock_roles"]
             and not (d["dock_capture"] or d["dock_render"] or d["dock_audible"]))
 
 
@@ -437,12 +438,12 @@ def reason(d):
     if call.ports_only(d):
         if not d["unlocked"]:return "LOCKED"
         if d["dock_mics"]!=1 or d["dock_speakers"]!=1:return "DOCK_OFFLINE"
-        return "CHECK_DEFAULT_OUTPUT" if d["dock_roles"] else "NO_METER"
+        return "NO_METER"
     if not isinstance(d,dict) or d.get("ok") is not True:return "NO_METER"
     if d.get("unlocked") is not True:return "LOCKED"
     if d.get("dock_mics")!=1 or d.get("dock_speakers")!=1:return "DOCK_OFFLINE"
     if not call.valid(d):return "NO_METER"
-    if d.get("dock_roles")!=0:return "CHECK_DEFAULT_OUTPUT"
+    if not call.valid_roles(d):return "NO_METER"
     if type(d.get("foreign_capture")) is not bool or type(d.get("foreign_render")) is not bool:
         return "NO_METER"
     if d["other_capture"]:return "OTHER_INPUT"

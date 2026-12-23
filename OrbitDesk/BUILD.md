@@ -8,9 +8,9 @@
 
 运行 `node --test OrbitDesk/ui/test_model.cjs` 验证模型、纹理、运动和本地加载限制。验收窗口支持 `model` 场景，检查前后视图、转轴、开合、配色和放大画面。缺少硬件加速时需单独检查正面预览。
 
-## 1.0.0 的验收范围
+## 1.0.1 的验收范围
 
-- 当前交付版本为 Windows 1.0.0 和星眸桌宠 V1.0.2。手环包名保持不变，versionName 为 1.0.2，versionCode 为 19。V1 和 V1.0.1 分别使用内部序号 17 和 18。历史测试数字只用于构建、回放和兼容性判断。
+- 当前交付版本为 Windows 1.0.1 和星眸桌宠 V1.0.2。手环包名保持不变，versionName 为 1.0.2，versionCode 为 19。V1 和 V1.0.1 分别使用内部序号 17 和 18。历史测试数字只用于构建、回放和兼容性判断。
 - 原始字体及许可从[小米的 MiSans 页面](https://hyperos.mi.com/font/download)取得。请先阅读并接受适用的许可。首次准备缓存会下载并验证字体。不希望联网时，按 `typography.py` 中的摘要核对 MiSans-Regular.ttf、MiSansVF.ttf 和 MiSans-License.pdf 三个原件，执行 `python -I -B OrbitDesk/typography.py --import-dir 目录`。已准备缓存时执行 `python -I -B OrbitDesk/typography.py` 可为本地编译复制资源。源代码不打包字体原件。不要把字体单独上传到 Releases。
 - 原生界面使用进程内私有字体。主窗口通过只读共享内存读取完整可变字体，`--render-test` 的退出码 36 代表字体未就绪。验收模式只打开隔离的离屏窗口。可用 `ORBIT_TEST_SCENE=live` 搭配 `ORBIT_TEST_RELEASE=new`、`current` 或 `offline`，检查正式版提示、无更新和联网失败。无需提供实际仓库或联网。
 - 「维护与诊断」使用固定公开仓库 `DocWorkBox/OrbitDesk`。首次可直接检查，每天自动检查默认关闭。只允许存储布尔开关，忽略其他旧来源的版本缓存与自动检查设置。通过 GitHub HTTPS 读取最近 30 条发布记录，忽略预发布和草稿，独立核对电脑与桌宠资源名。发布正文中的链接和安装命令不会被执行。固定来源、未发布、网络失败、通话中延迟与离线回归见 test_releases.py、test_worker.py 和 ui/test_ui.cjs。
@@ -204,7 +204,7 @@ python -B -m OrbitDesk.qa.payload
 
 语音服务在 OrbitDesk/voice 内，使用桌搭的指定输入、系统媒体会话以及独立 WebView2。构建不需要旧版文字对讲服务或语音合成引擎。音频组件要求有已选择设备的尾号和本机容器标识摘要。默认不选设备。缺少有效选择时仅允许离线检查和配对清单枚举。手动更换设备需重新确认绑定。
 
-DotCallMeter 和 WebMeter 在所选桌搭上分别统计其他程序的录音和播放会话。外接麦克风的独立录音不置位 `foreign_capture`。目标进程仍需逐个端口检查，使用其他输入或输出时保留 `other_capture` 或 `other_render`。系统锁屏、检测失败、端口不唯一、默认播放指向桌搭时仍阻止新的呼叫。
+DotCallMeter 和 WebMeter 在所选桌搭上分别统计其他程序的录音和播放会话。外接麦克风的独立录音不置位 `foreign_capture`。目标进程仍需逐个端口检查，使用其他输入或输出时保留 `other_capture` 或 `other_render`。系统锁屏、音频会话检测失败、端口不唯一或实际音频冲突时仍阻止新的呼叫。`dock_roles` 为桌搭在 Windows 中的默认播放角色位掩码，`unresolved_roles` 记录无法读取的角色。默认播放变化只触发界面提示，不再控制收音、播放或手环表情。
 
 待机时只验证身份和页面。明确触发后，程序先复查 Windows 设备与麦克风占用，再请求页面临时授权以选择音频端点。选择完成后还要检查当前 Dot 和页头通话入口。页面变化、设备冲突、用户取消、管道关闭、超时都会停止呼叫。音频控制器先通知网页关闭输入，再回收计量进程。异常退出后的权限仍需下次启动时复核。独立验证模式 --verify-standby 不发起呼叫，也不枚举页面上的音频标签。
 
@@ -220,9 +220,9 @@ DotCallMeter 和 WebMeter 在所选桌搭上分别统计其他程序的录音和
 
 `DotCallActivity.exe --await-dock` 只在已选择桌搭、当前用户已允许待机并且端口不全时运行。使用 [IMMNotificationClient](https://learn.microsoft.com/en-us/windows/win32/api/mmdeviceapi/nn-mmdeviceapi-immnotificationclient) 接收新增与启用事件。回调只通知工作线程。注册完成后先查一次，在两端分批就绪时进行短暂复查，丢失通知时每 5 秒复查。单轮最长 45 秒，父进程关闭输入管道时提前结束。不能订阅时沿用原来的 5 秒间隔。
 
-检测到一对匹配端口只会唤醒外层状态检查。检查系统锁屏、设备、音频占用和默认输出后才准备 Dot 窗口。载入窗口后再次核对本轮设置，变化时放弃这轮准备。只有本轮就绪后才显示耗时。page 是从首次通过本轮音频检查到 Dot 就绪的累计毫秒，ready 是从同一起点到本地检测器或手动待机就绪的累计毫秒。失去时效、切换阶段或关闭服务后不显示。两者都不计入通话耗时。
+检测到一对匹配端口只会唤醒外层状态检查。检查系统锁屏、设备和音频占用后才准备 Dot 窗口。载入窗口后再次核对本轮设置，变化时放弃这轮准备。只有本轮就绪后才显示耗时。page 是从首次通过本轮音频检查到 Dot 就绪的累计毫秒，ready 是从同一起点到本地检测器或手动待机就绪的累计毫秒。失去时效、切换阶段或关闭服务后不显示。两者都不计入通话耗时。
 
-`voice.web.route_problem` 统一校验音频端口、进程归属、锁屏和默认播放。发现异常时立即撤销本次网页音频，`attempt.issue` 只接受固定枚举，并且只在本轮结果为 ROUTE_CONFLICT 时输出。不把错误内容、设备名或进程标识写入状态。只有本轮已经建立双向音频，且 Windows 同时失去一对匹配端口，才保留原有的回连资格。新的快照、`same_target`、当前设置与原生辅助程序再次检查配对。失去任一条件都不主动连接。自动回连与是否允许语音唤醒无关，不得代用户选中。
+`voice.web.route_problem` 统一校验音频端口、进程归属和锁屏状态。发现异常时立即撤销本次网页音频，`attempt.issue` 只接受固定枚举，并且只在本轮结果为 ROUTE_CONFLICT 时输出。不把错误内容、设备名或进程标识写入状态。只有本轮已经建立双向音频，且 Windows 同时失去一对匹配端口，才保留原有的回连资格。新的快照、`same_target`、当前设置与原生辅助程序再次检查配对。失去任一条件都不主动连接。自动回连与是否允许语音唤醒无关，不得代用户选中。
 
 音频输入继续使用同一条进程私有管道。只有经过两轮音频归属检查并确认待机后进入检测的帧才可产生界面提示。解码器向当前实例发出 SOUND、SIMILAR 或 ENDING，最近一次提示在内存中保留 5 秒，写入当前状态快照时只带枚举。提示不参与关键词判定，切换状态后清空，导出端过滤该字段。验证命令为 `python -B -m unittest OrbitDesk.voice.test_interrupt OrbitDesk.voice.test_return OrbitDesk.test_docks`。
 
@@ -404,7 +404,7 @@ python -B -m unittest OrbitDesk.test_localplugin OrbitDesk.test_events OrbitDesk
 python -B -m OrbitDesk.check_localplugin --package
 $env:ORBIT_TEST_PAGES='1'
 $env:ORBIT_TEST_DIR=(Resolve-Path .\OrbitDesk\.build).Path
-$result=Start-Process -FilePath (Resolve-Path .\outputs\OrbitDesk-1.0.0-win64\OrbitDesk.exe).Path -ArgumentList '--render-test' -WindowStyle Hidden -PassThru -Wait
+$result=Start-Process -FilePath (Resolve-Path .\outputs\OrbitDesk-1.0.1-win64\OrbitDesk.exe).Path -ArgumentList '--render-test' -WindowStyle Hidden -PassThru -Wait
 $result.ExitCode
 ~~~
 

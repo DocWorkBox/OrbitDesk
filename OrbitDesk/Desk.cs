@@ -618,7 +618,7 @@ sealed class Desk: Form {
         var audio=(Map)view["dock"];
         if(!true.Equals(voice["bound"]))return Error("NOT_BOUND");
         if(!true.Equals(audio["online"]))return Error("DOCK_OFFLINE");
-        if(!true.Equals(audio["safe"]))return Error("CHECK_DEFAULT_OUTPUT");
+        if(!true.Equals(audio["safe"]))return Error("NO_METER");
         if(true.Equals(voice["running"])){
             return PanelSignal.Show()?new Map{{"ok",true},{"opened",true}}:Error("PANEL_BUSY");
         }
@@ -998,7 +998,7 @@ sealed class Desk: Form {
                     if(sample=="new" || sample=="offline" || sample=="current" || sample=="missing"){
                         bool newer=sample=="new";
                         output["updates"]=new Map{{"repo","DocWorkBox/OrbitDesk"},{"auto",true},{"due",false},
-                            {"pc",newer?"1.1.0":"1.0.0"},{"pet",newer?2:1},{"checked",1797912000},
+                            {"pc",newer?"1.1.0":"1.0.1"},{"pet",newer?2:1},{"checked",1797912000},
                             {"pcNew",newer},{"petNew",newer},{"problem",sample=="offline"?"network":sample=="missing"?"not_found":""}};
                     }
                     bool call=Environment.GetEnvironmentVariable("ORBIT_TEST_SCENE")=="speaking";

@@ -2,7 +2,7 @@ param([switch]$EngineOnly,[switch]$ReuseEngine,[switch]$WithPhone)
 $ErrorActionPreference="Stop"
 $base=Split-Path $PSScriptRoot
 $ptt=Join-Path $base 'work\ptt'
-$dist=Join-Path $base 'outputs\OrbitDesk-1.0.0-win64'
+$dist=Join-Path $base 'outputs\OrbitDesk-1.0.1-win64'
 $build=Join-Path $PSScriptRoot '.build'
 $oldTmp=$env:TMP
 $oldTemp=$env:TEMP

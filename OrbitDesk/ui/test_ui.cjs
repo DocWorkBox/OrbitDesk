@@ -2098,11 +2098,11 @@ test('a missing start is labeled as partial and USB ordering never implies power
 
 test('a protected session keeps verified ports and battery but never enables a call',async()=>{
   const {$,data,poll,requests}=boot();await settle();
-  Object.assign(data.dock,{online:true,meter_pending:true,safe:false,mic:'ready',speaker:'ready',battery:92});
+  Object.assign(data.dock,{online:true,meter_pending:true,safe:false,mic:'ready',speaker:'ready',battery:92,default_output:'elsewhere'});
   Object.assign(data.voice,{running:true,bound:true,web:true,fresh:true,state:'NO_METER'});
   await poll();
   assert.match($('dock-battery').textContent,/92%/);
-  assert.match($('check-safe').textContent,/未被桌搭占用/);
+  assert.match($('check-safe').textContent,/其他设备/);
   for(const id of ['route-detail','voice-guide','dock-detail','hero-body','key-result']){
     assert.match($(id).textContent,/音频.*(核对|确认|检测)|核对.*音频/);
     assert.doesNotMatch($(id).textContent,/离线|关机|长按|切回|默认播放|未连接/);
@@ -2131,6 +2131,25 @@ test('unknown endpoint readings are not proof of an offline or powered-down spea
   assert.match($('voice-badge').textContent,/待确认|检测/);
   data.voice.running=false;await poll();
   assert.doesNotMatch($('hero-title').textContent,/离线/);
+});
+
+test('display power changes give a routing notice without stopping Dot or the band',async()=>{
+  const {$,data,poll,requests}=boot();await settle();
+  Object.assign(data.dock,{online:true,safe:true,mic:'ready',speaker:'ready',suffix:'8352'});
+  Object.assign(data.voice,{running:true,fresh:true,bound:true,web:true,state:'LOCAL_KEYWORD'});
+  for(const [mode,word] of [['dock',/其他媒体/],['unknown',/未确认/],['communications',/通信/],['elsewhere',/其他设备/]]){
+    data.dock.default_output=mode;await poll();
+    assert.match($('dock-detail').textContent,word);
+    assert.doesNotMatch($('route-detail').textContent,/待机已暂停|请先唤醒|已断开/);
+    assert.doesNotMatch($('hero-title').textContent,/暂停|断开|恢复|默认/);
+    assert.doesNotMatch($('dock-expression').textContent,/中断/);
+    assert.match($('dock-badge').textContent,/可用/);
+    if(mode==='dock')assert.match($('check-safe').textContent,/桌搭/);
+    if(mode==='unknown')assert.match($('check-safe').textContent,/未确认/);
+  }
+  data.voice.running=false;data.dock.default_output='dock';await poll();
+  assert.equal($('start').disabled,false);
+  assert.equal(requests.filter(m=>['stop','start','openSound'].includes(m.action)).length,0);
 });
 
 test('an active standby that loses the monitor output explains how it will resume',async()=>{

@@ -1344,8 +1344,8 @@
       v.expression_ms>0 && v.expression_ms<=2800 && age>=v.expression_ms;
     const expression=liveVoice && !ended && Object.hasOwn(labels,v.expression)?v.expression:null;
     const failed=!!snapshot && (link.problem || (link.active && link.ack && current.state==='ACK' && current.fresh===false) || !!snapshot.band?.error ||
-      (isSuffix(snapshot.dock?.suffix) && (snapshot.dock?.online===false || snapshot.dock?.safe===false)) ||
-      (liveVoice && ['DOCK_OFFLINE','CHECK_DEFAULT_OUTPUT','NO_CALL','NO_DUPLEX','MEDIA_LOST','ROUTE_CONFLICT','WEB_NOT_READY'].includes(v.state)));
+      (isSuffix(snapshot.dock?.suffix) && snapshot.dock?.online===false && !unknownPorts(snapshot.dock)) ||
+      (liveVoice && ['DOCK_OFFLINE','NO_CALL','NO_DUPLEX','MEDIA_LOST','ROUTE_CONFLICT','WEB_NOT_READY'].includes(v.state)));
     const preview=failed?'interrupted':expression || (calling?(connected?speaking?'working':'thinking':'waiting'):null);
     desk.state=preview || (fresh && !(ended && current.reported_face==='done')?current.reported_face:'idle');
     const matched=matchStock && current.reported_face===desk.state;
@@ -1372,6 +1372,15 @@
       desk.index=0;playDesk();
     });
     updateDesk(linkInfo(),snapshot?.voice,true);
+  }
+  // The native meter checks physical IDs separately from Windows defaults.
+  function defaultPlayback(d){
+    switch(d.default_output){
+      case 'dock':return ['其他媒体也可能从桌搭播放','Windows 已将桌搭选为默认播放设备。Dot 仍使用这只桌搭。若要分开播放，请为其他媒体选择可用的音箱或耳机。','桌搭'];
+      case 'communications':return ['桌搭是默认通信设备','Dot 使用这只桌搭。其他通话软件也可能从桌搭播放。','仅通信使用桌搭'];
+      case 'elsewhere':return ['系统默认播放在其他设备','Dot 使用已选桌搭，系统默认播放在其他设备。','其他设备'];
+      default:return ['系统默认播放未确认','桌搭音频已就绪。Windows 默认播放设备未确认，Dot 仍可使用桌搭。','未确认'];
+    }
   }
   const startDock='若已关机，长按电源键约 2 秒开机。';
   const outputHelp=v=>v?.running && !v.panel_only?
@@ -1510,6 +1519,7 @@
       v.running ? Object.hasOwn(states,v.state)?states[v.state]:'运行中' : '已停止';
     const chosen=isSuffix(d.suffix), title='多功能桌搭'+(chosen?' '+d.suffix:'');
     const offline=renderDockPorts(d,chosen);
+    const playback=defaultPlayback(d);
     const meterPending=checkingAudio(d), checkingPorts=chosen && !online && unknownPorts(d);
     const sound=!s?'未检测':!chosen?'待选择':checkingPorts?'待确认':!online?'未就绪':meterPending?'已连接':safe?'可用':'检查输出';
     const card=callCard(v,d,s?.settings,keyReady,service);
@@ -1531,7 +1541,7 @@
     put('about-build','Windows · '+(clean(s?.appVersion,24)||'—'));
     put('band-detail', !s?'等待检测':b.error?'请检查电脑蓝牙':b.dev?.connected?'Windows 显示蓝牙已连接，星眸通信待确认':b.installed?'手环应用已确认，屏幕状态未知':b.auth?'可安装星眸桌宠':b.dev?(paired?'Windows 已配对，尚未确认在线':b.change?'本轮查找有变化，仍需验证手环授权':'Windows 有手环记录，可重新查找'):b.devices.length?'请选择目标手环':empty[1]);
     put('dock-title',title);put('dock-heading','小米手环'+title);
-    put('dock-detail',!s?'等待检测':!chosen?'在设备连接页选择已配对的桌搭':checkingPorts?unknownAudio:meterPending?'音频占用待确认，稍后自动检测':!online?(missingBoth(d)?startDock:'需要麦克风和扬声器同时在线'):safe?'系统默认播放仍在其他设备':'请将默认播放切回原来的音箱或显示器');
+    put('dock-detail',!s?'等待检测':!chosen?'在设备连接页选择已配对的桌搭':checkingPorts?unknownAudio:meterPending?'音频占用待确认，稍后自动检测':!online?(missingBoth(d)?startDock:'需要麦克风和扬声器同时在线'):safe?playback[0]:'暂时无法确认音频占用');
     put('voice-detail',!s?'等待检测':!v.bound?'在独立窗口登录并选择你的 Dot':checkingPorts?unknownAudio:meterPending?'暂时无法核对音频占用，通话不可用':!v.running?(!chosen?'Dot 已保存，先选择桌搭':!online?'Dot 已保存，等待桌搭音频连接':quiet?'Dot 已保存，可开启按键待机':'Dot 已保存，点此开启语音唤醒'):!online?'暂时无法唤醒，请先确认桌搭音频':v.running && v.fresh===false?'等待待机服务更新状态':v.panel_only?'本次通话结束后不启用待机':quiet?'待机时不开麦 · 通过托盘或功能键呼叫':'本次唤醒词命中 '+integer(v.hits)+' 次');
     if(link.active)put('band-detail',(link.phone?'手机联动 · ':'')+(link.ack?'本次联动收到 '+integer(link.current.ack)+' 条回执':'尚未收到手环回执'));
     else if(s?.desktopOnly===true && b.dev && !b.dev.connected && !b.error && !b.auth){
@@ -1607,7 +1617,7 @@
       '请按蓝牙名称核对尾号。无法区分同名设备或音频不完整时，程序会暂停连接。');
     homePower(link,d,chosen);
     updateDesk(link,v);
-    put('route-detail',!s?'等待检测。':!chosen?'选择设备后再检查收音和播放。':!online?offline:meterPending?meterHelp:safe?'桌搭音频端点已就绪，未占用默认播放。':'其他媒体也可能从桌搭出声。'+outputHelp(v));
+    put('route-detail',!s?'等待检测。':!chosen?'选择设备后再检查收音和播放。':!online?offline:meterPending?meterHelp:safe?playback[1]:'其他媒体也可能从桌搭出声。'+outputHelp(v));
     put('setup',v.bound?'重新绑定':'绑定 Dot');
     put('binding', !s?'等待检测':!chosen?'请先到设备连接页选择通话桌搭。':v.bound?'已保存与桌搭 '+d.suffix+' 的绑定。通话时仍需有效登录。':'在独立窗口登录 ChatGPT 并选择你的 Dot。');
     badge('listen-state',v.running?voiceState:service,voiceTone);
@@ -1688,7 +1698,7 @@
     drawAttempt(v,source);
     put('trigger-detail',s?'功能键呼叫 '+integer(v.key_hits)+' 次，托盘呼叫 '+integer(v.tray_hits)+' 次，面板呼叫 '+integer(v.panel_hits??0)+' 次。'+(source?'最近一次来自'+source+'。':''):'');
     put('check-auth',s?authState:'—');put('check-audio',sound);
-    put('check-safe',!online?'待确认':(safe || meterPending)?'未被桌搭占用':'桌搭占用中');
+    put('check-safe',!online?'待确认':playback[2]);
     put('check-dot',!s?'—':v.bound?'已绑定':'尚未绑定');put('check-voice',service);
     put('check-last',Object.hasOwn(states,v.last_result)?states[v.last_result]:'暂无已知结果');
     put('check-evidence',v.call_ui_and_audio===true?(hasCurrentCall(v)?'已检测到':'上次已检测到'):!v.running?'—':'尚未检测到');

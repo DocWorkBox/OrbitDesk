@@ -88,9 +88,14 @@ class QuietReturn(unittest.TestCase):
         with patch.object(docks,"same_selection",return_value=False):self.assertFalse(self.valid())
         self.snap.assert_not_called()
 
+    def test_monitor_changes_between_return_probes_keep_the_button_ready(self):
+        self.snap.side_effect=[dict(BASE,unresolved_roles=7),dict(BASE,dock_roles=7)]
+        self.assertTrue(self.valid())
+        self.assertEqual(self.snap.call_count,2)
+
     def test_disallow_warm_meter_or_partial_loss(self):
         for k,v in BASE.items():
-            wrong=not v if isinstance(v,bool) else (1 if v==0 else 0)
+            wrong=not v if isinstance(v,bool) else (8 if k=="dock_roles" else 0)
             self.snap.side_effect=[dict(BASE),dict(BASE,**{k:wrong})]
             self.assertFalse(self.valid(),k)
             self.clock=30

@@ -54,7 +54,7 @@ class TestStation(unittest.TestCase):
         self.assertEqual(json.loads(s.STATUS.read_text())["state"],"OFF")
 
     def test_block_other_inputs_lock_disconnect_or_ambiguous_ownership(self):
-        for change in [dict(ok=False),dict(dock_roles=4),dict(foreign_capture=True),
+        for change in [dict(ok=False),dict(dock_roles=8),dict(foreign_capture=True),
                 dict(unlocked=False),dict(dock_capture=True),dict(other_capture=True),
                 dict(other_render=True),dict(dock_mics=2),dict(dock_speakers=0),dict(foreign_render=True)]:
             d=sample(**change)
@@ -65,6 +65,7 @@ class TestStation(unittest.TestCase):
                 open_mic.assert_not_called()
         self.assertIsNotNone(s.reason({}))
         self.assertIsNone(s.reason(sample()))
+        self.assertIsNone(s.reason(sample(dock_roles=4)))
 
     def test_only_pcm_started_after_two_clean_readings_can_wake(self):
         # A slow endpoint check can otherwise turn a pre-ready word into

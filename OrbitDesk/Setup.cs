@@ -358,7 +358,7 @@ class OrbitInstaller:Form {
         MaximizeBox=false;FormBorderStyle=FormBorderStyle.FixedDialog;
         Night.Apply(this);
         var kind=new Label{Text="ORBIT DESK",Font=Night.Type(9f,true),ForeColor=Night.Accent};
-        var build=new Label{Text="1.0.0   ·   Windows 64 位",ForeColor=Night.Muted};
+        var build=new Label{Text="1.0.1   ·   Windows 64 位",ForeColor=Night.Muted};
         kind.SetBounds(29,28,260,24);
         title.SetBounds(26,53,402,53);title.Font=Night.Type(22,true);title.ForeColor=Night.Ink;
         build.SetBounds(29,108,348,26);art.SetBounds(425,1,153,153);

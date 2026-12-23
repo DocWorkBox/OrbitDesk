@@ -90,7 +90,7 @@ class StandbyTests(unittest.TestCase):
     def test_quiet_standby_checks_device_and_does_not_open_the_microphone(self):
         for row,result in ((sample(),"PAUSED"),(sample(foreign_capture=True),"MIC_BUSY"),
                             (sample(dock_speakers=0),"DOCK_OFFLINE"),(sample(unlocked=False),"LOCKED"),
-                            (sample(dock_roles=1),"CHECK_DEFAULT_OUTPUT")):
+                            (sample(dock_roles=1),"PAUSED"),(sample(unresolved_roles=7),"PAUSED")):
             q=queue.Queue()
             q.put((s.NOW(),row))
             with patch.object(s,"meter",return_value=nullcontext(q)) as meter:

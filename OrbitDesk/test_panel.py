@@ -112,7 +112,7 @@ class PanelTests(TestCase):
         self.bound.is_file.return_value=False
         s.panel()
         self.bound.is_file.return_value=True
-        for change in (dict(unlocked=False),dict(foreign_capture=True),dict(dock_roles=1),dict(dock_mics=0)):
+        for change in (dict(unlocked=False),dict(foreign_capture=True),dict(dock_roles=8),dict(dock_mics=0)):
             self.snap.return_value=sample(**change)
             s.panel()
         self.snap.return_value=sample()

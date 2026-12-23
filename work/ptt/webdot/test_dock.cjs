@@ -235,6 +235,23 @@ test('late permission completion never reopens a previous session',async()=>{
   assert.equal(api.status(),'ARMED');
 });
 
+test('monitor hotplug and default alias changes keep the exact live pair',async()=>{
+  const display={kind:'audiooutput',label:'Display',deviceId:'screen'};
+  const opts={list:[input,output,display,{...display,deviceId:'default'}]};
+  const {api,md,w,logs}=load(opts);
+  assert.equal(await api.prepare(),'READY');assert.equal(api.arm(),true);
+  const stream=await md.getUserMedia({audio:true});
+  const el=new w.HTMLMediaElement();
+  for(const list of [[input,output],defaults,[input,output,alias,display,{...display,deviceId:'default'}]]){
+    opts.list=list;md.dispatchEvent(new Event('devicechange'));await tick();
+    await el.play();
+    assert.equal(api.status(),'CAPTURE');assert.equal(stream.track.stopped,false);
+    assert.equal(el.sinkId,'dock');
+  }
+  assert.ok(logs.outputs.every(id=>id==='dock'));
+  assert.equal(logs.captured.length,1);
+});
+
 test('driver fallback or lost endpoint closes capture',async()=>{
   const a=load({actual:'elsewhere'});
   await a.api.prepare(); a.api.arm();

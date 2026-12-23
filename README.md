@@ -7,13 +7,13 @@
 <p align="center">把小米手环 9 NFC 放上多功能桌搭，让你的 Dot 有一双会回应的眼睛。</p>
 
 <p align="center">
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-1.0.0-win64.zip"><b>下载免安装版</b></a>　 · 　
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/OrbitDesk-Setup-1.0.0-x64.exe">下载安装器</a>　 · 　
-  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/latest">最新版本</a>　 · 　
+  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/OrbitDesk-1.0.1-win64.zip"><b>下载免安装版</b></a>　 ·
+  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/OrbitDesk-Setup-1.0.1-x64.exe">下载安装器</a>　 ·
+  <a href="https://github.com/DocWorkBox/OrbitDesk/releases/latest">最新版本</a>　 ·
   <a href="OrbitDesk/guides/Start.md">首次设置</a>
 </p>
 
-<p align="center">Windows 11 x64　 · 　电脑端 1.0.0　 · 　手环端 V1.0.2　 · 　MIT</p>
+<p align="center">Windows 11 x64　 · 　电脑端 1.0.1　 · 　手环端 V1.0.2　 · 　MIT</p>
 
 ## 演示视频
 
@@ -25,10 +25,10 @@ https://github.com/user-attachments/assets/bf4a4994-602c-4d58-b41f-6b05a25d7128
 
 1. **打开星眸**　将免安装 ZIP 完整解压，双击 `OrbitDesk.exe`，进入「总览 → 设置向导」。安装器与免安装版二选一。两者共用当前 Windows 用户的设置。
 2. **直连手环**　在「设备连接」从原小米账号导入已绑定的小米手环 9 NFC 版（N66），核对尾号。留意手环上的确认请求。按提示安装内置的「星眸桌宠」并联动。若停在应用列表，点开一次桌宠。**无需另下 RPK，也不用刷固件。**
-3. **连接桌搭**　长按底座电源键约 2 秒开机。首次配对时双击电源键，在 Windows 蓝牙中连接音箱，再在星眸中选中它。将普通媒体的默认输出留在显示器或日常音箱。
+3. **连接桌搭**　长按底座电源键约 2 秒开机。首次配对时双击电源键，在 Windows 蓝牙中连接音箱，再在星眸中选中它。将普通媒体的默认输出留在显示器或日常音箱。电脑保持唤醒时，关闭显示器仍可呼叫 Dot。
 4. **绑定自己的 Dot**　在「Dot 通话」的独立窗口登录 ChatGPT，打开个人 Dot 并确认绑定。账号须已有 Dot 通话功能。到「按键与唤醒」设好唤醒词，将麦克风键设为「发起通话」，保存并开启待机。
 
-> **第一次连接前**　已激活手环请保留原有绑定。全新手环可能要先用小米运动健康激活。若另一个管理端仍占用连接，先正常断开它。不要为了重试而解绑或恢复出厂。桌宠升级后无法直接降级。Windows 文件未做发行者代码签名，请核对[发布页](https://github.com/DocWorkBox/OrbitDesk/releases/tag/v1.0.0)和[文件摘要](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.0/SHA256SUMS.txt)。
+> **第一次连接前**　已激活手环请保留原有绑定。全新手环可能要先用小米运动健康激活。若另一个管理端仍占用连接，先正常断开它。不要为了重试而解绑或恢复出厂。桌宠升级后无法直接降级。Windows 文件未做发行者代码签名，请核对[发布页](https://github.com/DocWorkBox/OrbitDesk/releases/tag/v1.0.1)和[文件摘要](https://github.com/DocWorkBox/OrbitDesk/releases/download/v1.0.1/SHA256SUMS.txt)。
 
 ## 让它按你的习惯工作
 

@@ -94,7 +94,7 @@ class ProtectedSession(unittest.TestCase):
 
     def test_no_permit_when_session_ownership_unknown(self):
         from OrbitDesk.voice import audio,station,web
-        for roles,locked,reason in ((7,False,"CHECK_DEFAULT_OUTPUT"),(4,False,"CHECK_DEFAULT_OUTPUT"),
+        for roles,locked,reason in ((7,False,"NO_METER"),(4,False,"NO_METER"),
                                     (0,False,"NO_METER"),(0,True,"LOCKED")):
             d=self.read(dict(dock_roles=roles,unlocked=not locked))
             self.assertTrue(audio.ports_only(d))
@@ -132,7 +132,8 @@ class ProtectedSession(unittest.TestCase):
                     self.assertTrue(dock["online"])
                     self.assertFalse(dock["safe"] or s["voice"]["dual_ready"])
                     self.assertEqual((dock["speaker"],dock["mic"],dock["battery"]),("ready","ready",92))
-                    self.assertEqual(dock.get("meter_pending",False),roles==0)
+                    self.assertTrue(dock["meter_pending"])
+                    self.assertEqual(dock["default_output"],"dock" if roles else "elsewhere")
                     self.assertNotIn("owner_",json.dumps(s))
                     self.assertTrue(observations._dock(dock,1001)["connected"])
                     self.assertEqual(observations._dock(dock,1001)["battery_percent"],92)

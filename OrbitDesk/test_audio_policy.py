@@ -37,6 +37,70 @@ class Trial(unittest.TestCase):
         self.assertEqual(self.report.attempt["result"],code)
         self.assertEqual(s.call_timing(self.report.attempt)["result"],code)
         return code
+    def test_monitor_changes_do_not_stop_the_selected_pair(self):
+        # Monitor on, unplugged, no default, Windows fallback, on again.
+        meter=worker.live.DockSignal()
+        call=web.call.Call(0)
+        for n,(mask,missing) in enumerate(((0,0),(4,0),(0,7),(7,0),(2,4),(0,0)),1):
+            d=dict(IDLE,dock_roles=mask,unresolved_roles=missing)
+            with self.subTest(mask=mask,missing=missing):
+                self.assertIsNone(s.reason(d))
+                self.assertTrue(web.call.idle(d))
+                self.assertIsNone(web.route_problem(d,idle=True))
+                meter.record(n,d)
+                self.assertFalse(meter.offline(n))
+                self.assertEqual(call.tick(d,n),"WAIT_FOR_USER_CALL")
+        for n,mask in enumerate((0,7,0),7):
+            d=dict(IDLE,dock_roles=mask,dock_capture=True,dock_render=True,dock_audible=mask!=0)
+            self.assertIsNone(web.route_problem(d))
+            self.assertEqual(call.tick(d,n),"SPEAKING" if mask else "LISTENING")
+        self.assertTrue(call.duplex and call.heard)
+        self.assertEqual(call.tick(dict(IDLE,dock_roles=7),15),"ENDED")
+
+    def test_monitor_fallback_is_not_a_permit_for_other_sessions(self):
+        for extra,why,issue in ((dict(foreign_capture=True),"MIC_BUSY","INPUT_BUSY"),
+                                (dict(foreign_render=True),"AUDIO_BUSY","OUTPUT_BUSY"),
+                                (dict(other_render=True),"OTHER_OUTPUT","OUTPUT_CHANGED"),
+                                (dict(other_capture=True),"OTHER_INPUT","INPUT_CHANGED"),
+                                (dict(dock_mics=0),"DOCK_OFFLINE","MIC_LOST"),
+                                (dict(dock_speakers=0),"DOCK_OFFLINE","SPEAKER_LOST"),
+                                (dict(unlocked=False),"LOCKED","LOCK")):
+            d=dict(IDLE,dock_roles=7,**extra)
+            self.assertEqual(s.reason(d),why)
+            self.assertEqual(web.route_problem(d),issue)
+        for extra in (dict(dock_roles=True),dict(dock_roles=8),dict(dock_roles=-1),
+                      dict(unresolved_roles="0"),dict(dock_roles=4,unresolved_roles=4)):
+            d=dict(IDLE,**extra)
+            self.assertEqual(s.reason(d),"NO_METER")
+            self.assertEqual(web.route_problem(d),"METER")
+            self.assertFalse(web.call.idle(d))
+
+    def test_default_does_not_abort_before_the_first_real_conflict(self):
+        self.first=dict(IDLE,dock_roles=7)
+        self.meter.receive.side_effect=[json.dumps(dict(IDLE,unresolved_roles=7)),
+                                        json.dumps(dict(IDLE,dock_roles=7,foreign_render=True))]
+        self.assertEqual(self.trigger(),"ROUTE_CONFLICT")
+        self.assertEqual(self.report.attempt["issue"],"OUTPUT_BUSY")
+        self.assertEqual(self.meter.receive.call_count,2)
+        self.assertTrue(self.session.pipe.command.called)
+
+    def test_default_is_a_notice_not_a_disconnect(self):
+        from OrbitDesk import worker as w
+        listener=dict(running=True,web=True,state="LOCAL_KEYWORD",key_status="READY",key_action="call",
+                      at=1000,dual_ready=True,hit=0)
+        with patch.object(w,"band_exec",return_value={"devices":[]}),patch.object(w.time,"time",return_value=1001),\
+             patch.object(w.docks,"chosen",return_value="8352"),patch.object(w.docks,"configure",return_value="8352"),\
+             patch.object(w.station,"status",return_value=listener),patch.object(w.live,"info",return_value={"running":False}),\
+             patch.object(w,"read_settings",return_value={}),patch.object(w.web.BIND,"is_file",return_value=True):
+            for roles,unknown,label in ((0,0,"elsewhere"),(7,0,"dock"),(1,0,"dock"),
+                                        (4,0,"communications"),(0,7,"unknown"),(0,0,"elsewhere")):
+                with patch.object(w.audio,"snapshot",return_value=dict(IDLE,dock_roles=roles,unresolved_roles=unknown)):
+                    view=w.status()
+                    self.assertTrue(view["dock"]["online"] and view["dock"]["safe"])
+                    self.assertTrue(view["voice"]["dual_ready"])
+                    self.assertNotIn("expression",view["voice"])
+                    self.assertEqual(view["dock"]["default_output"],label)
+
     def test_abort_is_sent_before_waiting_for_the_meter(self):
         self.assertEqual(self.trigger(),"ROUTE_CONFLICT")
         self.assertEqual(self.order,["release requested","meter released"])
@@ -56,8 +120,8 @@ class Trial(unittest.TestCase):
             self.assertEqual(self.trigger(),"STALE")
         self.session.ready.assert_not_called()
         self.service.assert_not_called()
-    def test_default_and_competing_sessions_block_before_grant(self):
-        for change in [dict(dock_roles=1),dict(another=True,dock_audible=True),dict(unlocked=False),
+    def test_invalid_meter_and_competing_sessions_block_before_grant(self):
+        for change in [dict(dock_roles=8),dict(another=True,dock_audible=True),dict(unlocked=False),
                        dict(foreign_capture=True),dict(dock_speakers=2)]:
             self.first=dict(IDLE,**change)
             self.session.used=False

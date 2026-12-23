@@ -1,4 +1,4 @@
-# 从源码构建星眸桌搭 1.0.0
+# 从源码构建星眸桌搭 1.0.1
 
 始终从仓库根目录运行命令。Windows 构建会携带仓库内校验过的桌宠 RPK。要单独复核手环源码，请看[星眸桌宠构建](../OrbitDesk/watchNext/README.md)。重建桌面程序无需取得维护者的签名私钥。
 
@@ -13,18 +13,18 @@ python -I -B -X utf8 OrbitDesk/rebuild.py --reproducible
 
 程序会在 `outputs/rebuild-随机标识` 生成安装器、便携 ZIP 和 SHA256SUMS.txt。构建包括离线载荷检查和隔离安装、升级及回退测试，不会安装到当前用户账户。开发模式可以省略 `--reproducible`，此时不承诺哈希一致。
 
-下表对应 1.0.0 正式发布包，在同一台 Windows 电脑上使用两个独立路径重建。CPython 3.12.10，系统提供的 .NET Framework 引用，Roslyn 来自指定 SDK。编译工具、操作系统补丁或压缩库版本不同可能影响结果。本表仅适用于此构建方式，原开发版安装包仍按各自的哈希核验。
+下表对应 1.0.1 正式发布包，在同一台 Windows 电脑上使用两个独立路径重建。CPython 3.12.10，系统提供的 .NET Framework 引用，Roslyn 来自指定 SDK。编译工具、操作系统补丁或压缩库版本不同可能影响结果。本表仅适用于此构建方式，原开发版安装包仍按各自的哈希核验。
 
 | 产物 | 两次均得到的 SHA-256 |
 | --- | --- |
-| 安装程序 | `0bf6a9f6c45921a82f1b23d5d35e5cba29ad998c90b483c46ec7e971eb4d8873` |
-| 便携包 | `9a33e9205677dc2a0c2d6ffc94f75752f96fdc974b65321763e2fdbc0f463bec` |
-| 包内 OrbitDesk.package | `c1d4c5487e88bdea4c526f4f64c4f36914145351aeb3a3493a36c35eaa155b96` |
+| 安装程序 | `f87aa3685e4fa17c89ea69a68a2295c5c015168a1c733516d32e48dd2eee31b0` |
+| 便携包 | `c34c91ed66354875da35aa5cc4d3cb0b5ee581035973354a237d421cfa79bf88` |
+| 包内 OrbitDesk.package | `d5a658a9850f6cd3816a821a39b40d7a97263e49dfcd147d0ee1f55dd8fd029f` |
 
 验证脚本默认核对表中的清单摘要，下例也指定了同一个值。请先核对发布来源与校验表，再将对应的便携包解压到空目录，例如项目根目录下的 portable。运行下面的命令，验证两个独立的应用数据目录。测试使用模拟配置，读取 Windows 设备枚举状态，不发起连接、通话或录音。运行结束后只保留小型测试目录和合成设置供审阅。
 
 ```powershell
-python -I -B -S -X utf8 community/verify_profiles.py .\portable --manifest-sha256 c1d4c5487e88bdea4c526f4f64c4f36914145351aeb3a3493a36c35eaa155b96
+python -I -B -S -X utf8 community/verify_profiles.py .\portable --manifest-sha256 d5a658a9850f6cd3816a821a39b40d7a97263e49dfcd147d0ee1f55dd8fd029f
 python -B -X utf8 -m unittest OrbitDesk.test_repro
 ```
 
@@ -40,7 +40,7 @@ python -B -X utf8 -m unittest OrbitDesk.test_repro
 
 ## 源码清单与二次开发
 
-根目录的 `SHA256SUMS.txt` 覆盖 `OrbitDesk/source_archive.py` 中列出的构建输入。发布附件里的同名文件核对安装包、源码包和宣传素材。修改源码后请在独立开发目录工作，保留原始清单用于比对。`python -B -m OrbitDesk.source_archive` 会在 `outputs` 中生成包含更新清单的构建输入快照。将该快照解压到空目录再重新构建。此快照只用于本地构建，不含仓库外层的许可和发布文档。
+根目录的 `SHA256SUMS.txt` 覆盖 `OrbitDesk/source_archive.py` 中列出的构建输入。发布附件里的同名文件核对安装器、免安装包、手环应用和社区源码包。修改源码后请在独立开发目录工作，保留原始清单用于比对。`python -B -m OrbitDesk.source_archive` 会在 `outputs` 中生成包含更新清单的构建输入快照。将该快照解压到空目录再重新构建。此快照只用于本地构建，不含仓库外层的许可和发布文档。
 
 ## 运行离线回归
 
