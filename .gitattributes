@@ -1,0 +1,18 @@
+# Build inputs are byte-pinned, including checked-in line endings.
+* -text
+*.rpk binary
+*.orbitface binary
+*.onnx binary
+*.glb binary
+*.png binary
+*.ico binary
+*.jpg binary
+*.mp4 binary
+*.gif binary
+OrbitDesk/ui/three/** linguist-vendored
+OrbitDesk/faces/画廊.html linguist-generated
+OrbitDesk/faces/preview.html linguist-generated
+work/ptt/kws-bilingual/phones.txt linguist-generated
+work/ptt/kws-model/hanzi.json linguist-generated
+OrbitDesk/band/upstream/** linguist-vendored
+docs/notices/** linguist-vendored

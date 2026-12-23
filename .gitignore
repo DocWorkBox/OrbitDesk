@@ -1,0 +1,26 @@
+/.git_local/
+/outputs/
+/portable/
+/profile-test-*/
+.build/
+.deps/
+.wheels/
+__pycache__/
+node_modules/
+*.pyc
+*.grant
+*.pending
+*.pfx
+*.key
+*.pem
+*.wav
+*.log
+*.exe
+*.dll
+.env
+.env.*
+*.local
+settings.json
+release-channel.json
+choice.v*
+User Data/

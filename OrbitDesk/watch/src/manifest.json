@@ -1,0 +1,31 @@
+{
+  "package": "com.local.orbitpet",
+  "name": "星眸桌宠",
+  "versionName": "0.1.8",
+  "versionCode": 9,
+  "minAPILevel": 1,
+  "icon": "/common/icon.png",
+  "deviceTypeList": [
+    "watch"
+  ],
+  "features": [
+    {
+      "name": "system.interconnect"
+    },
+    {
+      "name": "system.brightness"
+    }
+  ],
+  "config": {
+    "designWidth": 192,
+    "logLevel": "off"
+  },
+  "router": {
+    "entry": "pages/Face",
+    "pages": {
+      "pages/Face": {
+        "component": "index"
+      }
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "repo": "Soodok/xiaomi-band9-mcp",
+  "commit": "b1c12b4706482c0d2383f2cea5702b0c4e0db71c",
+  "type": "documentation-reference-only",
+  "sources": [
+    {
+      "path": "LICENSE",
+      "sha": "64caa8a489ff068ab13964210db487396e312335",
+      "url": "https://github.com/Soodok/xiaomi-band9-mcp/blob/b1c12b4706482c0d2383f2cea5702b0c4e0db71c/LICENSE"
+    },
+    {
+      "path": "PROTOCOL.md",
+      "sha": "1ecb91d5056885f30ecc409d2415b50aff4ee167",
+      "url": "https://github.com/Soodok/xiaomi-band9-mcp/blob/b1c12b4706482c0d2383f2cea5702b0c4e0db71c/PROTOCOL.md"
+    },
+    {
+      "path": "README.md",
+      "sha": "5ae66db67244627b57711a374d4fd1831957213c",
+      "url": "https://github.com/Soodok/xiaomi-band9-mcp/blob/b1c12b4706482c0d2383f2cea5702b0c4e0db71c/README.md"
+    },
+    {
+      "path": "band_mcp_server.py",
+      "sha": "cac3f9b48df0968c7853517e20a9e2343007736a",
+      "url": "https://github.com/Soodok/xiaomi-band9-mcp/blob/b1c12b4706482c0d2383f2cea5702b0c4e0db71c/band_mcp_server.py"
+    },
+    {
+      "path": "miwear_proto.py",
+      "sha": "8fab2dc0ebfdfc254e77f7fcdebaf9d9eaaf773f",
+      "url": "https://github.com/Soodok/xiaomi-band9-mcp/blob/b1c12b4706482c0d2383f2cea5702b0c4e0db71c/miwear_proto.py"
+    }
+  ]
+}

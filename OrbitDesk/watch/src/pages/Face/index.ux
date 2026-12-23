@@ -1,0 +1,372 @@
+<template>
+  <div class="panel">
+    <stack class="panel">
+      <image class="panel" src="{{picture}}" onclick="cycle" onlongpress="leave"></image>
+      <div class="link" style="background-color: {{linkColor}};"></div>
+      <div class="lamp" style="background-color: {{lampColor}};"></div>
+      <div class="mark" style="top: 198px; background-color: {{bar1}};"></div>
+      <div class="mark" style="top: 218px; background-color: {{bar2}};"></div>
+      <div class="mark" style="top: 238px; background-color: {{bar3}};"></div>
+      <div class="mark" style="top: 258px; background-color: {{bar4}};"></div>
+      <div class="mark" style="top: 278px; background-color: {{bar5}};"></div>
+    </stack>
+  </div>
+</template>
+
+<script>
+import interconnect from '@system.interconnect'
+import brightness from '@system.brightness'
+import { states, delays, stateIndex, framePath, skinIndex } from '../../common/sequence'
+
+let timer = null
+let connection = null
+let visible = false
+let mode = 0
+let skin = 0
+let frame = 0
+let staleTimer = null
+let session = 0
+let retryLink = 0
+const refreshMs = 2500
+const staleMs = 105000
+let refreshTimer = null
+let lastScreenRequest = null
+let epoch = 0
+let light = 'released'
+let lightCode = null
+const quiet = '#18303B'
+const good = '#54FABA'
+const pending = '#FFC45D'
+const bad = '#FF6A70'
+let firstFrame = null
+let lastFrame = null
+let lastMark = -1
+// No personal data and no flash writes. phase identifies a distinct onShow.
+let seq = 0
+let phase = 0
+let started = 0
+let previous = 0
+let reason = 0
+let gap = 0
+let okCount = 0
+let failCount = 0
+let unanswered = 0
+let frames = 0
+let lastBeat = 0
+let waiting = false
+
+function duration(t) {
+  return Math.max(0, Math.min(2147483647, t - started))
+}
+
+function beginPhase(t) {
+  const elapsed = lastFrame === null ? 0 : t - lastFrame
+  if (visible) {
+    previous = lastFrame === null ? 0 : duration(lastFrame)
+    reason = elapsed < 0 ? 5 : 4
+  }
+  phase++
+  started = t
+  lastBeat = t
+  gap = Math.max(0, Math.min(2147483647, elapsed))
+  okCount = 0
+  failCount = 0
+  unanswered = 0
+  waiting = false
+  frames = 0
+}
+
+// Elapsed foreground animation, never a claim about physical panel power.
+function showTime(view, now, isFrame) {
+  if (lastFrame === null || now < lastFrame || now - lastFrame > 5000) firstFrame = null
+  if (isFrame) {
+    frames++
+    if (lastFrame !== null && (now < lastFrame || now - lastFrame > 5000)) {
+      previous = duration(lastFrame)
+      gap = Math.max(0, Math.min(2147483647, now - lastFrame))
+      reason = now < lastFrame ? 5 : 6
+      ack('gap')
+      lastBeat = now
+    }
+    if (firstFrame === null) firstFrame = now
+    lastFrame = now
+  }
+  const mark = firstFrame === null ? 0 : Math.min(6, Math.floor((now - firstFrame) / 300000))
+  if (mark === lastMark) return
+  lastMark = mark
+  const color = mark === 6 ? '#000000' : good
+  view.bar1 = mark >= 1 ? color : quiet
+  view.bar2 = mark >= 2 ? color : quiet
+  view.bar3 = mark >= 3 ? color : quiet
+  view.bar4 = mark >= 4 ? color : quiet
+  view.bar5 = mark >= 5 ? color : quiet
+}
+
+// No arbitrary payload, serial number or user data is reflected to the plugin.
+function ack(event) {
+  if (!connection || typeof connection.send !== 'function') return
+  const data = { orbit: 'ack', event: event, state: states[mode], light: light,
+    v:9, skin:skin, seq:++seq, ms:duration(Date.now()), gap:gap, ok:okCount, fail:failCount,
+    pending:unanswered, frames:frames, prev:previous, phase:phase, reason:reason }
+  if (lightCode !== null) data.code = lightCode
+  try {
+    connection.send({data: data, success: function(){}, fail: function(){}})
+  } catch (err) {}
+}
+
+// Keep the screen request independent from link health and animation cadence.
+// Timeout, failure and success all lead to the next foreground request.
+function setLamp(view, status, code) {
+  const error = typeof code === 'number' && code >= -999999 && code <= 999999 && Math.floor(code) === code ? code : null
+  if (light === status && lightCode === error) return
+  light = status
+  lightCode = error
+  view.lampColor = status === 'held' ? good : status === 'pending' ? pending : bad
+  ack('light')
+}
+
+function requestScreen(view) {
+  if (!visible) return
+  if (waiting) {
+    unanswered++
+    setLamp(view, 'pending')
+  }
+  lastScreenRequest = Date.now()
+  showTime(view, lastScreenRequest, false)
+  // Reuse the regular foreground timer. A heartbeat says JS ran, not that
+  // the display is lit. Keep sending counts even if a transition was lost.
+  const delta = lastScreenRequest - lastBeat
+  if (delta < 0 || delta >= (duration(lastScreenRequest) <= 60000 ? 5000 : 15000)) {
+    lastBeat = lastScreenRequest
+    ack('beat')
+  }
+  const token = ++epoch
+  let settled = false
+  refreshTimer = setTimeout(function() {
+    if (!visible || token !== epoch) return
+    refreshTimer = null
+    requestScreen(view)
+    if (!connection && --retryLink <= 0) connect(view)
+  }, refreshMs)
+  function finish(status, code) {
+    if (settled || !visible || token !== epoch) return
+    settled = true
+    waiting = false
+    if (status === 'held') okCount++
+    else failCount++
+    setLamp(view, status, code)
+  }
+  waiting = true
+  try {
+    if (!brightness || typeof brightness.setKeepScreenOn !== 'function') {
+      finish('unsupported')
+      return
+    }
+    brightness.setKeepScreenOn({
+      keepScreenOn: true,
+      success: function(result) {
+        // Some Vela builds can return a negative value via the success path.
+        // The documented success callback can also have no argument.
+        const value = typeof result === 'number' ? result : result && result.value
+        if (typeof value === 'number' && value < 0) finish('failed', value)
+        else finish('held')
+      },
+      fail: function(data, code) { finish('failed', typeof code === 'number' ? code : data && data.code) }
+    })
+  } catch (err) { finish('failed') }
+}
+
+// Repair an overdue request from an already running foreground callback.
+// No extra timer, no background service and no changes to system settings.
+function repairScreen(view,now) {
+  if (!visible || lastScreenRequest === null) return false
+  const age = now - lastScreenRequest
+  if (age >= 0 && age <= refreshMs + 500) return false
+  if (refreshTimer !== null) clearTimeout(refreshTimer)
+  refreshTimer = null
+  setLamp(view, 'pending')
+  requestScreen(view)
+  return true
+}
+
+function releaseScreen() {
+  ++epoch
+  waiting = false
+  lastScreenRequest = null
+  if (refreshTimer !== null) clearTimeout(refreshTimer)
+  refreshTimer = null
+  try { brightness.setKeepScreenOn({keepScreenOn:false, fail:function(){}}) } catch (err) {}
+  light = 'released'
+  lightCode = null
+}
+
+function clearLink(view) {
+  if (staleTimer !== null) clearTimeout(staleTimer)
+  staleTimer = null
+  view.linkColor = quiet
+  view.change(0)
+}
+
+function disconnect() {
+  ++session
+  const old = connection
+  connection = null
+  if (!old) return
+  try { old.onmessage = null } catch (err) {}
+  try { old.onopen = null } catch (err) {}
+  try { old.onclose = null } catch (err) {}
+}
+
+function connect(view) {
+  if (!visible || connection) return
+  const id = ++session
+  retryLink = 4
+  try {
+    connection = interconnect.instance()
+    connection.onmessage = function(event) {
+      if (!visible || id !== session) return
+      const next = stateIndex(event)
+      if (next < 0) return
+      // Some foreground schedulers deliver messages before resuming timers.
+      // Only repair a missed deadline. Ordinary updates never multiply timers.
+      if (repairScreen(view, Date.now()) && next === mode) view.drawFrame()
+      view.linkColor = good
+      if (staleTimer !== null) clearTimeout(staleTimer)
+      staleTimer = setTimeout(function() {
+        if (visible && id === session) clearLink(view)
+      }, staleMs)
+      const pack = skinIndex(event)
+      if (pack >= 0 && pack !== skin) {
+        skin = pack
+        frame = 0
+        if (next === mode) view.drawFrame()
+      }
+      view.change(next)
+      ack('state')
+    }
+  } catch (err) {
+    disconnect()
+    return
+  }
+  try {
+    connection.onopen = function() { if (visible && id === session) ack('state') }
+    connection.onclose = function() {
+      if (!visible || id !== session) return
+      disconnect()
+      clearLink(view)
+      retryLink = 1
+    }
+  } catch (err) {}
+  ack(frames ? 'state' : phase > 1 ? 'resume' : 'show')
+}
+
+export default {
+  data: { picture: '/common/frames/idle-0.png', linkColor: quiet, lampColor: quiet,
+    bar1:quiet, bar2:quiet, bar3:quiet, bar4:quiet, bar5:quiet },
+
+  onShow() {
+    beginPhase(Date.now())
+    firstFrame = null
+    lastFrame = null
+    lastMark = -1
+    // A new display-on event may arrive with no matching page hide.
+    // Re-arm paused timers without discarding the active face or Bluetooth link.
+    if (visible) {
+      if (refreshTimer !== null) clearTimeout(refreshTimer)
+      refreshTimer = null
+      light = 'pending'
+      lightCode = null
+      this.lampColor = pending
+      if (!connection) connect(this)
+      else ack('resume')
+      requestScreen(this)
+      this.drawFrame()
+      return
+    }
+    visible = true
+    mode = 0
+    frame = 0
+    this.linkColor = quiet
+    this.lampColor = pending
+    light = 'pending'
+    lightCode = null
+    connect(this)
+    requestScreen(this)
+    this.drawFrame()
+  },
+
+  onHide() { this.pause(1) },
+  onDestroy() { this.pause(2) },
+
+  pause(why) {
+    if (!visible) return
+    previous = lastFrame === null ? 0 : duration(lastFrame)
+    reason = why
+    visible = false
+    ack(why === 3 ? 'exit' : 'hide')
+    releaseScreen()
+    if (timer !== null) clearTimeout(timer)
+    timer = null
+    clearLink(this)
+    this.lampColor = quiet
+    disconnect()
+  },
+
+  cycle() { this.change((mode + 1) % states.length) },
+
+  leave() {
+    if (!visible || !this.$app || typeof this.$app.exit !== 'function') return
+    this.pause(3)
+    try { this.$app.exit() } catch (err) { this.onShow() }
+  },
+
+  change(next) {
+    if (!visible || next < 0 || next >= states.length || next === mode) return
+    mode = next
+    frame = 0
+    this.drawFrame()
+  },
+
+  drawFrame() {
+    if (timer !== null) clearTimeout(timer)
+    const now = Date.now()
+    showTime(this, now, true)
+    repairScreen(this, now)
+    this.picture = framePath(mode, frame, skin)
+    timer = setTimeout(() => {
+      timer = null
+      if (!visible) return
+      frame = (frame + 1) % delays[mode].length
+      this.drawFrame()
+    }, delays[mode][frame])
+  }
+}
+</script>
+
+<style>
+.panel {
+  width: 192px;
+  height: 490px;
+  background-color: #000000;
+}
+.link {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  left: 92px;
+  top: 33px;
+}
+.lamp {
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  left: 92px;
+  top: 449px;
+}
+.mark {
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  left: 13px;
+}
+</style>

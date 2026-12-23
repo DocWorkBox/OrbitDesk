@@ -1,0 +1,2 @@
+# Pure Python subset used for the optional sign-in window. See stage_provider.py.
+mifit==0.4.1 --hash=sha256:a139794c34eef66c9c7324edd64ee71bd554cf1f3722e1f018d5f22231e6caa8

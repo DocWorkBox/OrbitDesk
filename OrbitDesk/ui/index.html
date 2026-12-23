@@ -1,0 +1,723 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
+  <title>星眸桌搭 · Orbit Desk</title>
+  <link rel="stylesheet" href="app.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand"><img src="orbit-128.png" alt="" width="40" height="40" draggable="false"><div>星眸桌搭<small>ORBIT DESK</small></div></div>
+    <nav aria-label="主导航">
+      <button data-page="overview" aria-current="page" title="总览"><i data-icon="overview"></i><span>总览</span></button>
+      <button data-page="devices" title="设备连接"><i data-icon="band"></i><span>设备连接</span></button>
+      <button data-page="voice" title="Dot 通话"><i data-icon="voice"></i><span>Dot 通话</span></button>
+      <button data-page="keys" title="按键与唤醒"><i data-icon="keys"></i><span>按键与唤醒</span></button>
+      <button data-page="faces" title="表情库"><i data-icon="faces"></i><span>表情库</span></button>
+      <button data-page="diag" title="维护与诊断"><i data-icon="diag"></i><span>维护与诊断</span><b aria-label="有新版本" id="release-dot" hidden></b></button>
+    </nav>
+    <div class="sidebar-end">
+      <div class="doc-links" role="group" aria-label="Doc 的链接">
+        <button type="button" id="doc-bili" class="doc-link" title="Doc的AI教学 · 在默认浏览器打开哔哩哔哩" aria-label="Doc的AI教学，在默认浏览器打开哔哩哔哩">
+          <i data-icon="tv-doc"></i><span>Doc的AI教学</span><i data-icon="outward"></i>
+        </button>
+        <button type="button" id="doc-home" class="doc-link" title="Doc的个人主页 · 在默认浏览器打开 docworkbox.com" aria-label="Doc的个人主页，在默认浏览器打开">
+          <i data-icon="world-doc"></i><span>Doc的个人主页</span><i data-icon="outward"></i>
+        </button>
+      </div>
+      <button class="profile" data-go="voice" title="管理 Dot 登录与通话">
+        <span class="avatar"><i data-icon="voice"></i></span>
+        <span>Dot<small id="profile-state">正在读取</small></span>
+        <i data-icon="right"></i>
+      </button>
+      <div id="version">Orbit Desk</div>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div class="content">
+      <header>
+        <h1 id="page-title">我的桌搭</h1>
+        <div class="header-info">
+          <button type="button" id="update-hint" hidden>
+            <span id="update-label"></span><i data-icon="right"></i>
+          </button>
+          <span id="fresh" role="status">正在读取设备状态</span>
+          <button id="refresh" class="icon-button" title="刷新状态" aria-label="刷新状态"><i data-icon="refresh"></i></button>
+        </div>
+      </header>
+      <div class="feedback">
+      <aside id="band-confirm" class="notice open-pet band-confirm" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <span class="pet-badge" aria-hidden="true"><i data-icon="band"></i></span>
+        <div class="grow"><strong id="band-confirm-title">请看手环</strong><p id="band-confirm-note"></p></div>
+      </aside>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div id="install-meter" class="notice install-meter" hidden>
+        <div class="line">
+          <strong>正在安装星眸桌宠</strong>
+          <span id="install-upload" role="status"></span>
+        </div>
+        <progress id="install-progress" max="1" value="0" aria-label="安装文件发送进度"></progress>
+        <span id="install-next">请保持手环和电脑连接。传输期间关闭窗口会先最小化。</span>
+      </div>
+      <aside id="open-pet" class="notice open-pet" hidden aria-labelledby="open-pet-title">
+        <span class="pet-badge"><i data-icon="band"></i></span>
+        <div class="grow" role="status" aria-live="polite">
+          <strong id="open-pet-title">请在手环上打开「星眸桌宠」</strong>
+          <p id="open-pet-help"></p>
+        </div>
+        <button id="open-pet-link" class="primary" hidden disabled>验证并联动</button>
+        <button id="open-pet-dismiss" class="link">知道了</button>
+      </aside>
+      </div>
+      <section id="overview" aria-label="总览">
+        <div class="showroom">
+          <div class="desk-model" id="dock-model" role="group" aria-label="闪电黄桌搭 · 星眸表情预览">
+            <img class="shell" id="dock-shell" src="flash-yellow.png" alt="" draggable="false">
+            <div class="visor"><img id="dock-eyes" src="frames/idle-0.png" alt="" draggable="false"></div>
+          </div>
+          <div id="model-actions" role="group" aria-label="模型操作" hidden>
+            <button id="model-open" type="button" aria-haspopup="dialog" aria-label="放大查看 360 度桌搭" title="放大查看 · 拖动模型可旋转">360° <i data-icon="outward"></i></button>
+            <button id="model-visor" type="button" aria-pressed="false">放下面罩</button>
+          </div>
+          <div class="finish" role="group" aria-label="桌搭配色">
+            <button type="button" id="finish-yellow" aria-pressed="true"><span class="swatch yellow"></span>闪电黄</button>
+            <button type="button" id="finish-silver" aria-pressed="false"><span class="swatch silver"></span>太空银</button>
+          </div>
+          <label class="motion-option" title="仅控制电脑端的动画，不改变手环显示">
+            <span>动画预览</span>
+            <input type="checkbox" id="dock-motion" role="switch" aria-label="总览动画" checked>
+          </label>
+        </div>
+        <div class="desk-summary">
+          <div class="scene-copy">
+            <div class="eyebrow"><span class="light" id="hero-signal"></span><span id="hero-label">正在检查</span></div>
+            <h2 id="hero-title">欢迎来到星眸</h2>
+            <p id="hero-body">正在读取这台电脑上的手环、音箱和通话设置。</p>
+            <button class="primary" id="hero-action" data-go="devices"><span>查看设备</span><i data-icon="arrow"></i></button>
+          </div>
+          <div class="section-title"><div class="version-heading"><h2>设备状态</h2><span class="build-label" id="home-build">电脑端 —</span></div><button id="open-guide" class="link">设置向导<i data-icon="right"></i></button></div>
+          <div class="summary">
+            <div class="home-band" id="home-band">
+            <button id="band-jump" data-go="devices" data-section="direct-settings" class="item"><span class="symbol"><i data-icon="band"></i></span>
+              <span class="grow"><span class="power-heading"><strong>小米手环 9 NFC</strong><span id="home-pet-version" class="pet-build">桌宠待确认</span><span id="home-band-battery" class="power-cell" data-level="none">电量待确认</span><span class="power-source" id="home-band-source"></span></span><small><span id="band-detail">等待检测</span><span id="dock-expression" hidden></span></small></span>
+              <span class="badge" id="band-badge">未检测</span><i data-icon="right"></i>
+            </button>
+            <button class="primary" id="home-resume" aria-describedby="band-detail" hidden disabled><i data-icon="link"></i><span id="home-resume-label">立即联动</span></button>
+            </div>
+            <button id="dock-jump" data-go="devices" data-section="audio-settings" class="item"><span class="symbol"><i data-icon="speaker"></i></span>
+              <span class="grow"><span class="power-heading"><strong id="dock-title">多功能桌搭</strong><span id="home-dock-battery" class="power-cell" data-level="none">电量待确认</span><span class="power-source" id="home-dock-source"></span></span><small id="dock-detail">等待检测</small></span>
+              <span class="badge" id="dock-badge">未检测</span><i data-icon="right"></i>
+            </button>
+            <button data-go="voice" class="item"><span class="symbol"><i data-icon="voice"></i></span>
+              <span class="grow"><span class="power-heading"><strong>Dot 通话</strong><span class="wake-now" id="wake-now"></span></span><small id="voice-detail">等待检测</small></span>
+              <span class="badge" id="voice-badge">未检测</span><i data-icon="right"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+      <section id="devices" aria-label="设备连接" hidden>
+        <div class="section-title first"><div class="version-heading"><h2>手环联动</h2><span class="build-label" id="band-build">电脑端 —</span></div><span class="badge" id="link-state">未检测</span></div>
+        <div class="panel section-body link-body">
+          <div class="line wrap">
+            <div class="grow"><div class="version-heading"><h3 id="link-title">星眸桌宠</h3><span class="pet-build" id="band-pet-version">版本待确认</span></div><p id="link-guide">先验证手环并确认已安装桌宠。</p></div>
+            <button class="primary" id="link-band" disabled><i data-icon="link"></i><span id="link-band-label">开始联动</span></button>
+            <button class="secondary" id="unlink-band" hidden><i data-icon="pause"></i>结束联动</button>
+          </div>
+          <p class="hint" id="previous-end" hidden></p>
+          <div class="line return-row" id="gesture-row" tabindex="-1" role="group" aria-labelledby="gesture-title">
+            <div class="grow">
+              <label id="gesture-title" for="gesture-control">动作互动</label>
+              <p class="hint" id="gesture-hint">左右摇晃两下，播放「完成」的微笑。</p>
+              <p class="hint" id="gesture-status" role="status">电脑直连手环并运行星眸桌宠 V1 后可开启。</p>
+            </div>
+            <button class="secondary" id="gesture-upgrade" data-go="devices" data-section="direct-settings" hidden>查看升级</button>
+            <input id="gesture-control" type="checkbox" role="switch" aria-describedby="gesture-hint gesture-status" hidden disabled>
+          </div>
+          <div class="line return-row" id="motion-settings" hidden>
+            <div class="grow">
+              <label for="motion-level">动作灵敏度</label>
+              <p class="hint" id="motion-level-tip">桌面容易震动时选「稳健」，轻晃不易识别时选「灵敏」。</p>
+            </div>
+            <select id="motion-level" aria-describedby="motion-level-tip" disabled>
+              <option value="0">稳健</option><option value="1" selected>标准</option><option value="2">灵敏</option>
+            </select>
+          </div>
+          <div class="line return-row" id="auto-band-row" hidden>
+            <div class="grow">
+              <label for="auto-band">自动联动手环</label>
+              <p id="auto-band-note" class="hint">启动星眸或意外断开后，自动连接这只手环。</p>
+            </div>
+            <input id="auto-band" type="checkbox" role="switch" aria-describedby="auto-band-note" disabled>
+          </div>
+          <div class="line return-row">
+            <div class="grow">
+              <label for="observe-return">隐藏后只等手环返回</label>
+              <p id="observe-note" class="hint">关闭时，意外隐藏 15 秒后可尝试重开。要退出，请按住眼睛约 1.5 秒再松手。</p>
+            </div>
+            <input id="observe-return" type="checkbox" role="switch" aria-describedby="observe-note" disabled>
+          </div>
+          <div id="link-data" hidden>
+            <dl class="link-stats">
+              <div><dt>本次回执</dt><dd id="link-ack">—</dd></div>
+              <div><dt>动画帧计数</dt><dd id="link-frames">—</dd></div>
+              <div><dt>保亮请求</dt><dd id="link-light">—</dd></div>
+            </dl>
+            <p id="link-motion" class="hint"></p>
+            <div class="line wrap">
+              <h3>手环表情</h3>
+              <button class="secondary" id="test-faces" disabled>轮测六种表情</button>
+              <button class="secondary" id="cancel-faces" disabled hidden>停止轮测</button>
+            </div>
+            <p class="hint" id="sweep-note" role="status"></p>
+            <div id="send-states" role="group" aria-label="向正在联动的手环发送状态"></div>
+            <p class="hint" id="send-hint">只切换当前套装的表情。保亮回执无法确认屏幕实际亮度。</p>
+            <p class="hint" id="receipt-status" role="status" hidden></p>
+          </div>
+        </div>
+        <details class="panel section-body" id="phone-bridge" hidden>
+          <summary>通过 Android 手机联动 <span>需要保持手机在线</span></summary>
+          <p>用小米账号在手机登录，无须输入设备授权码。手环需已安装兼容的星眸桌宠。联动期间请保持手机在线。支持六种表情和运行回执，无法远程安装、升级或同步图片。</p>
+          <div class="phone-save">
+            <button class="secondary" id="save-phone-kit" disabled><i data-icon="download"></i>保存手机安装包</button>
+            <p class="hint" id="phone-kit-note">手机安装包采用公开签名，请核对来源后再安装。</p>
+          </div>
+          <div class="phone-save">
+            <button class="secondary" id="save-band-kit" disabled><i data-icon="download"></i>保存手环安装包</button>
+            <p class="hint" id="band-kit-note">需要小米的应用安装权限。将安装包传到手机后，从小米运动健康的「第三方应用」入口安装。</p>
+          </div>
+          <ol class="phone-steps">
+            <li>将 Android 9 或更高版本的手机和电脑进行蓝牙配对。把「星眸互联」安装包传到手机，核对来源后安装。</li>
+            <li>在手机的「星眸互联」点「打开小米运动健康」。在官方应用里登录手环原来的小米账号，确认手环已连接。已在线可跳过登录。</li>
+            <li>回到星眸互联。首次点「查找」并允许附近设备权限。选择手环和电脑，确认小米设备管理授权。</li>
+            <li>手机显示等待后，在两分钟内用下方按钮查找已配对手机，选中自己的手机并确认联动。</li>
+          </ol>
+          <div class="device-choice dock-picker">
+            <button class="secondary" id="scan-phones" disabled><i data-icon="refresh"></i>查找已配对手机</button>
+            <select id="phone-choice" aria-label="已配对的手机" disabled><option value="">请选择手机</option></select>
+            <button class="primary" id="link-phone" disabled>通过手机联动</button>
+          </div>
+          <p class="note" id="phone-note">只查看已配对手机，不会自动连接。</p>
+        </details>
+        <div class="section-title" id="direct-settings"><h2>电脑直连手环</h2>
+          <button class="secondary" id="scan"><i data-icon="refresh"></i><span id="scan-label">查找手环</span></button>
+        </div>
+        <section id="pc-check" class="panel pc-check" aria-label="直连进度" hidden>
+          <dl>
+            <div><dt>Windows 蓝牙</dt><dd id="pc-pair">待查找</dd></div>
+            <div><dt>本机授权</dt><dd id="pc-grant">待选择</dd></div>
+            <div><dt>桌宠回执</dt><dd id="pc-receipt">未联动</dd></div>
+          </dl>
+          <div class="owner-import" id="owner-entry" hidden>
+            <div><strong>小米运动健康 · 原绑定账号</strong><p id="owner-copy">用绑定手环的小米账号登录，核对手环尾号。目前支持中国大陆区。</p></div>
+            <button class="link" id="owner-review" aria-describedby="owner-copy" disabled hidden>仅核对账号</button>
+            <button class="primary" id="owner-band" aria-describedby="owner-copy" disabled hidden>从小米账号导入</button>
+          </div>
+          <div class="version-shelf" id="version-shelf">
+            <div class="grow"><div class="version-heading"><h3>手环端 · 星眸桌宠</h3><span class="pet-build" id="pc-installed">版本待确认</span></div><p id="version-note" class="hint">连接后核对手环应用版本</p></div>
+            <button class="primary" id="quick-upgrade" aria-describedby="version-note" disabled hidden><i data-icon="download"></i>升级桌宠至 V1.0.2</button>
+          </div>
+          <div class="pc-action">
+            <p id="pc-next" role="status">正在检查这台电脑上的手环记录。</p>
+            <button class="secondary" id="import-band" aria-describedby="pc-next" disabled hidden>导入已有授权</button>
+            <button class="primary" id="quick-band" aria-describedby="pc-next" disabled><i data-icon="link"></i>验证并联动</button>
+          </div>
+          <details id="first-band">
+            <summary>首次绑定全新手环</summary>
+            <p>只适用于从未绑定过账号的全新手环 9 NFC。以前连过手机或电脑、正在用表盘、刚切换连接的手环，请保留原绑定。请勿解绑、重置或选择「连接新手机」。</p>
+            <p>先查找并选中自己的手环。确认后仅在手环明确支持本地按键确认时继续。需要小米云端授权、型号不符或已有连接时会停止。尚未在此机型上确认支持。</p>
+            <button class="secondary" id="pair-local" aria-describedby="pair-local-hint" disabled><i data-icon="link"></i>绑定全新手环</button>
+            <p id="pair-local-hint" role="status">仅开放给本轮查找到的全新设备。</p>
+          </details>
+          <details id="pc-auth-help">
+            <summary>可以用小米账号直接绑定吗？如何导入已有授权？</summary>
+            <p>若已在小米运动健康绑定，可从原账号导入。仅支持中国大陆区。确认后才会向小米查询，导入后还要完成蓝牙验证。</p>
+            <p>若已有本人这只手环的授权码、单台设备分享码 PNG 或分享链接，请点「导入已有授权」。没搜到手环时，在本机确认窗口核对手环的蓝牙地址。只在本机解析，不打开链接。下载码和登录码不适用。剪贴板可能留有副本。<br>只在本机填写。请勿发送分享码、账号密码、短信验证码或登录文件。可单独选择验证后加密保存。</p>
+          </details>
+          <details id="pc-recovery">
+            <summary>手环停在「下载 App 绑定手环」怎么办？</summary>
+            <p>先从屏幕左边缘向右滑一次。如果仍然停在待绑定页，请保留原绑定，优先恢复原连接。不要解绑、删除设备或恢复出厂。</p>
+            <p>只选一个原来的管理端。电脑端若已有这只手环的有效授权，选择原记录尝试连接。否则在小米运动健康使用同一个小米账号，先在「设备」里重连原手环。若没有可用的重连入口，再用「＋」添加设备并核对尾号。</p>
+            <p>只确认自己的手环发出的正常配对请求。看到清空数据、解绑或重置提示请立即停止。回到表盘后无需再次切换连接。</p>
+          </details>
+        </section>
+        <ol class="steps panel">
+          <li id="step-pair">
+            <span class="num">1</span><div class="grow">
+              <div class="line"><h3>Windows 蓝牙配对</h3><span class="badge" id="pair-state">未检测</span></div>
+              <p>使用已有手环时请保留原连接。单纯查找无需切换连接。「连接新手机」可能使手环停在待绑定页，直至重新完成绑定。</p>
+              <button class="link" id="phone-from-direct" aria-controls="phone-bridge" hidden>已装桌宠？通过小米运动健康联动<i data-icon="right"></i></button>
+              <p>点「查找手环」并等约 5 秒。系统记录可能来自缓存。列表有多只时，请核对所选记录与授权窗口的六位本机标识。</p>
+              <p class="hint">若 Windows 请求配对，请在手环确认。若提示清空数据或解绑，请先取消。</p>
+              <label class="device-choice" for="device">目标手环<select id="device" disabled><option>等待检测</option></select></label>
+              <p id="channel" class="hint" hidden></p>
+              <div class="bt-check">
+                <button class="link" id="nearby-band" disabled aria-describedby="nearby-band-note">检查手环广播</button>
+                <span class="hint" id="nearby-band-note">约 7 秒 · 只核对广播名称和公开产品编号，不发起配对。</span>
+                <p class="nearby-note" id="nearby-band-result" role="status" hidden></p>
+              </div>
+              <div id="history-controls" class="bt-check" hidden>
+                <button class="link" id="band-history" aria-describedby="band-history-note" disabled><i data-icon="refresh"></i>检查蓝牙验证记录</button>
+                <span class="hint" id="band-history-note">只核对这只手环最近 15 分钟的 Windows 记录，不发起连接。</span>
+                <p class="hint" id="band-history-result" role="status" hidden></p>
+              </div>
+            </div>
+          </li>
+          <li id="step-auth">
+            <span class="num">2</span><div class="grow">
+              <div class="line"><h3>验证设备授权</h3><span class="badge" id="auth-state">等待配对</span></div>
+              <p>已有本机授权时，选择手环直接验证。首次使用可从原小米账号导入，也可使用单台设备分享码或 32 位授权码。只在本机填写，可选加密保存。</p>
+              <div class="actions"><button class="secondary" id="check-band" disabled><i data-icon="link"></i>验证连接</button>
+              <button class="link" id="forget-band" hidden>清除此设备的本机授权</button></div>
+              <details id="mobile-auth-help" hidden><summary>还没有设备授权码？</summary><p class="hint">Windows 配对不提供设备授权码。手环已安装星眸桌宠时，可在 Android 手机的「小米运动健康」登录原账号。也可以先设置 Dot、桌搭音频和表情库，无需断开当前连接。</p>
+                <button id="phone-from-auth" class="link" aria-controls="phone-bridge">查看手机联动步骤<i data-icon="right"></i></button></details>
+            </div>
+          </li>
+          <li id="step-install">
+            <span class="num">3</span><div class="grow">
+              <div class="line"><h3>安装星眸桌宠</h3><span class="badge" id="install-state">等待验证</span></div>
+              <p>安装后，从手环应用列表打开「星眸桌宠」。保持普通手环模式。轻点眼睛切换表情，按住约 1.5 秒再松手退出。也可用系统返回。</p>
+              <div class="actions"><button class="primary" id="install" disabled><i data-icon="download"></i>安装到手环</button>
+              <button class="secondary" id="open-band" disabled><i data-icon="play"></i>打开桌宠</button></div>
+              <p class="hint" id="launch-state">打开指令需要单独授权。请看手环确认眼睛是否在动。</p>
+              <div class="app-update" id="advanced-update">
+                <div class="grow"><h3>升级已安装的桌宠</h3>
+                  <p id="upgrade-guide" class="hint">仅可将签名相同的旧版桌宠升级至 V1.0.2。不会卸载或降级。</p>
+                </div>
+                <button class="secondary" id="upgrade" aria-describedby="upgrade-guide" disabled><i data-icon="download"></i>升级桌宠至 V1.0.2</button>
+              </div>
+              <details class="preview-release">
+                <summary>版本说明 · 自定义表情</summary>
+                <p>桌宠内置八套表情，包含萤芽。可从兼容的旧版直接升级。</p>
+                <p>导入后可先在电脑预览。同步新图片需直连手环，在表情库单独确认。自定义图片保存在手环上。如重新打开时显示异常，请切回内置表情。</p>
+              </details>
+            </div>
+          </li>
+        </ol>
+        <div class="section-title" id="audio-settings"><h2>连接音箱</h2><span class="badge" id="audio-state">未检测</span></div>
+        <div class="panel section-body">
+          <h3 id="dock-heading">小米手环多功能桌搭</h3>
+          <p>桌搭若已关机，长按电源键约 2 秒开机。已开机时不要长按。已经配对过的桌搭可直接查找并选择。</p>
+          <details id="new-dock">
+            <summary>首次配对新桌搭</summary>
+            <p>让手机断开这个音箱，双击桌搭电源键。听到配对提示音后开始查找。已配对的设备无需重配。</p>
+            <div class="device-choice dock-picker">
+              <button class="secondary" id="find-new-dock" disabled><i data-icon="refresh"></i>查找新桌搭</button>
+              <select id="new-dock-choice" aria-label="待配对的桌搭" disabled><option value="">请核对尾号后选择</option></select>
+              <button class="primary" id="pair-new-dock" disabled>配对音箱</button>
+            </div>
+            <p id="new-dock-note" role="status">仅查找普通蓝牙音频设备。配对时 Windows 可能切换默认音频。</p>
+            <p id="new-dock-busy" class="hint" hidden>如需添加设备，请先在 Dot 通话页停止待机。</p>
+          </details>
+          <div class="device-choice dock-picker">
+            <button class="secondary" id="scan-docks" disabled><i data-icon="refresh"></i>查找已配对桌搭</button>
+            <select id="dock-choice" aria-label="已配对的桌搭" disabled><option value="">请选择设备尾号</option></select>
+            <button class="primary" id="choose-dock" disabled>使用这台桌搭</button>
+          </div>
+          <p class="note" id="dock-explain">按蓝牙名称的尾号选择自己的桌搭。</p>
+          <p>在「设置 → 隐私和安全性 → 麦克风」允许桌面应用访问麦克风。在「系统 → 声音」中保留原来的默认音箱或显示器。</p>
+          <dl class="dock-ports">
+            <div><dt>桌搭麦克风</dt><dd id="dock-mic">待确认</dd></div>
+            <div><dt>桌搭扬声器</dt><dd id="dock-speaker">待确认</dd></div>
+            <div><dt>桌搭电量</dt><dd id="dock-battery">待确认</dd></div>
+            <div><dt>同类 USB 接口</dt><dd id="dock-usb">待确认</dd></div>
+          </dl>
+          <p class="hint">通话使用蓝牙。电量由 Windows 报告，可能有延迟。USB 只显示同类接口，无法确认桌搭或手环是否在充电。</p>
+          <p class="note" id="route-detail">桌搭音频状态待确认。</p>
+          <p class="hint" id="dock-recovery">正在读取回连设置。</p>
+          <div class="actions">
+            <button class="secondary" id="reconnect" disabled><i data-icon="refresh"></i>回连当前桌搭</button>
+            <button class="link" id="dock-history" aria-describedby="dock-history-note" disabled>检查音频断开记录</button>
+          </div>
+          <p class="hint" id="dock-history-note">只核对所选桌搭最近 24 小时的 Windows 音频记录，不会发起连接。</p>
+          <div class="bt-check">
+            <button class="link" id="nearby-dock" disabled aria-describedby="nearby-dock-note">检查桌搭广播</button>
+            <span class="hint" id="nearby-dock-note">约 7 秒 · 请求低功耗蓝牙广播回应，只匹配所选尾号，不回连。</span>
+            <p class="nearby-note" id="nearby-dock-result" role="status" hidden></p>
+          </div>
+          <div id="dock-history-result" class="dock-history" role="status" hidden>
+            <h4 id="dock-history-title"></h4>
+            <ol id="dock-history-rows"></ol>
+            <p class="hint">只统计收放音端口在 2 秒内全部断开的情况。最近一次可对照同类 USB 的移除时间，无法确认它属于这台音箱，也无法据此判断是否关机。</p>
+          </div>
+        </div>
+      </section>
+      <section id="voice" aria-label="Dot 通话" hidden>
+        <div class="panel account">
+          <span class="avatar"><i data-icon="voice"></i></span>
+          <div class="grow"><h2>Dot</h2><p id="binding">正在检查绑定状态</p></div>
+          <button class="secondary" id="setup" disabled>绑定 Dot</button>
+          <button class="link" id="unbind" hidden>解除绑定</button>
+        </div>
+        <div class="inspect-binding" id="inspect-zone" hidden>
+          <button class="secondary" id="inspect-dot" disabled><i data-icon="check"></i>检查 Dot 绑定</button>
+          <p id="inspect-result" class="hint" role="status"></p>
+        </div>
+        <div class="section-title"><h2>通话待机</h2><span class="badge" id="listen-state">未检测</span></div>
+        <div class="panel section-body">
+          <div class="line"><div><small id="phrase-label">当前唤醒词</small><div class="phrase" id="phrase">—</div></div>
+            <button class="link" data-go="keys">修改设置<i data-icon="right"></i></button>
+          </div>
+          <p id="setup-elapsed" class="hint" hidden></p>
+          <p id="wake-feedback" class="hint" hidden></p>
+          <p id="voice-guide">请先在独立窗口登录 ChatGPT，打开你自己的 Dot 对话，并确认绑定。</p>
+          <div class="actions">
+            <button class="secondary" id="show-panel" disabled><i data-icon="voice"></i>打开通话面板</button>
+            <button class="primary" id="start" disabled><i data-icon="voice"></i><span id="start-label">开启唤醒</span></button>
+            <button class="secondary" id="stop" disabled>停止待机</button>
+            <button class="secondary" id="hangup" disabled>挂断通话</button>
+            <button class="link" data-go="devices" data-section="audio-settings" id="voice-dock">设置桌搭<i data-icon="right"></i></button>
+          </div>
+        </div>
+        <div class="section-title"><h2>本次运行</h2></div>
+        <dl class="counters panel">
+          <div><dt>唤醒词命中</dt><dd id="hits">—</dd></div>
+          <div><dt>双向音频建立</dt><dd id="duplex">—</dd></div>
+          <div><dt>检测到桌搭出声</dt><dd id="signal">—</dd></div>
+        </dl>
+        <p id="key-activity" class="hint">正在检查功能键。</p>
+        <p id="trigger-detail" class="hint"></p>
+        <div id="call-trace" hidden>
+          <div class="section-title"><h2>最近一次呼叫</h2><span class="badge" id="call-outcome">等待结果</span></div>
+          <div class="panel call-panel">
+            <p class="hint" id="call-origin">从检测到呼叫指令起计时</p>
+            <dl class="call-times">
+              <div><dt>开始拨号</dt><dd id="timing-dial">—</dd></div>
+              <div><dt>麦克风接入</dt><dd id="timing-capture">—</dd></div>
+              <div><dt>显示通话界面</dt><dd id="timing-ui">—</dd></div>
+              <div><dt>双向音频</dt><dd id="timing-duplex">—</dd></div>
+              <div><dt>首次输出信号</dt><dd id="timing-signal">—</dd></div>
+              <div><dt>结束处理</dt><dd id="timing-finish">—</dd></div>
+            </dl>
+            <p id="call-note" class="hint"></p>
+          </div>
+        </div>
+        <p class="fineprint"><i data-icon="info"></i><span id="mic-info">语音待机时在本机检测唤醒词，近音也可能触发。接通后语音会发送给 ChatGPT。出声计数来自音频信号，不能确认你实际听到了回复。</span></p>
+      </section>
+      <section id="keys" aria-label="按键与唤醒" hidden>
+        <div class="section-title first">
+          <h2>对讲偏好</h2>
+          <button class="link" id="keys-gesture" data-go="devices" data-section="gesture-row">手环动作<i data-icon="right"></i></button>
+        </div>
+        <div class="panel preferences">
+          <div class="item">
+            <span class="symbol"><i data-icon="keys"></i></span>
+            <div class="grow"><label for="quiet-standby">待机时不开麦</label>
+            <p id="quiet-note">只通过托盘或指定按键呼叫。通话时再启用桌搭麦克风。</p></div>
+            <input id="quiet-standby" type="checkbox" role="switch" disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="mic"></i></span>
+            <div class="grow"><label for="keyword">唤醒词</label><p>可与 Dot 昵称不同。中文 2 至 8 个字，如「大西瓜」。英文或中英混合至少两个音节，如 Hey Dot。</p>
+              <small id="repeat-tip" hidden>称呼里有叠字。可以试着连读两次，再说一句日常用语，检查是否误触。</small></div>
+            <input type="text" id="keyword" list="preset-words" placeholder="你好，星眸" maxlength="40" autocomplete="off" spellcheck="false" disabled>
+            <datalist id="preset-words">
+              <option value="你好星眸"></option><option value="你好助手"></option><option value="大西瓜"></option>
+              <option value="Hey Dot"></option><option value="Hello Dot"></option><option value="你好 Dot"></option>
+            </datalist>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="voice"></i></span>
+            <div class="grow"><label for="near-word">易混短语（可选）</label><p>输入容易误唤醒的中文或英文短语，读音要与唤醒词不同。</p></div>
+            <input type="text" id="near-word" placeholder="留空即关闭" maxlength="40" autocomplete="off" spellcheck="false" disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="mic"></i></span>
+            <div class="grow"><label for="wake-level">唤醒灵敏度</label>
+            <p id="wake-level-tip">适合日常语速、轻声和连读。经常漏听可选「灵敏」。</p></div>
+            <select id="wake-level" aria-describedby="wake-level-tip" disabled>
+              <option value="sensitive">灵敏</option><option value="normal" selected>标准</option><option value="strict">严格</option>
+            </select>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="voice"></i></span>
+            <div class="grow"><h3>只测试唤醒词</h3><p>在本机用同一句话对比两档灵敏度，当前档识别到就结束。不保存录音或设置，不拨号。</p>
+              <small id="word-result" role="status" aria-live="polite"></small></div>
+            <button class="secondary" id="test-word" disabled>开麦测试 10 秒</button>
+            <button class="secondary" id="cancel-word" hidden>停止测试</button>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="keys"></i></span>
+            <div class="grow"><label for="key">短按桌搭麦克风键</label><p>播放和暂停都能触发。与系统媒体键共用，其他播放器可能优先响应。</p><small id="key-availability">待确认</small><small id="key-receipt" role="status" aria-live="polite" hidden></small></div>
+            <select id="key" disabled>
+              <option value="none">保留默认操作</option><option value="toggle">发起或挂断通话</option><option value="call">发起通话</option>
+              <option value="face">切换表情</option><option value="hangup">挂断通话</option>
+            </select>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="speaker"></i></span>
+            <div class="grow"><label for="key-tone">按键提示音</label><p id="key-tone-note">收到有效按键后，桌搭短响一声。语音唤醒和按键测试时保持安静。</p></div>
+            <input id="key-tone" type="checkbox" role="switch" aria-describedby="key-tone-note" checked disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="keys"></i></span>
+            <div class="grow"><h3>按键测试</h3><p id="key-test-note">无需连接 Dot。关麦测试 15 秒，期间不拨号、不切换表情。结束后自动恢复待机。</p>
+              <small id="key-result" role="status" aria-live="polite"></small></div>
+            <button class="secondary" id="test-key" disabled>测试按键</button>
+            <button class="secondary" id="cancel-key" hidden>取消测试</button>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="voice"></i></span>
+            <div class="grow"><label for="long-reply-wait">延长等待回复的时间</label>
+              <p id="reply-wait-note">听到 Dot 首次回复后，等待下一次回复的时间从 60 秒延长至 3 分钟。期间麦克风保持接通。每通最长 15 分钟。</p></div>
+            <input id="long-reply-wait" type="checkbox" role="switch" aria-describedby="reply-wait-note" disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="overview"></i></span>
+            <div class="grow"><label for="autostart">登录 Windows 后启动</label><p id="autostart-note">启用后自动进入本地唤醒待机，使用桌搭麦克风。</p></div>
+            <input id="autostart" type="checkbox" role="switch" disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="refresh"></i></span>
+            <div class="grow"><label for="auto-reconnect">待机或通话掉线时尝试回连</label><p>待机稳定 45 秒后，收放音一起离线满 15 秒才尝试一次。不会重新配对或自动重拨。若已关机，长按电源键约 2 秒开机。</p></div>
+            <input id="auto-reconnect" type="checkbox" role="switch" disabled>
+          </div>
+          <div class="item">
+            <span class="symbol"><i data-icon="band"></i></span>
+            <div class="grow"><label for="follow-work">跟随本地 Codex 工作状态</label>
+              <p>联动时仅接收固定事件名。Dot 通话的表情优先。个人 Dot 的云端工作不在此范围。</p>
+              <div class="actions">
+                <button class="link" id="codex-plugin" disabled>生成本机插件<i data-icon="right"></i></button>
+                <button class="link" id="codex-config" disabled>查看手动配置<i data-icon="right"></i></button>
+              </div>
+            </div>
+            <input id="follow-work" type="checkbox" role="switch" disabled>
+          </div>
+        </div>
+        <div class="actions end"><span class="hint" id="edit-state"></span>
+          <button class="secondary" id="discard" disabled>撤销修改</button><button class="primary" id="save" disabled>保存设置</button>
+        </div>
+        <div class="fineprint"><i data-icon="info"></i><span>自动通话需要先绑定 Dot。若桌搭正在播放音乐或由其他应用收音，建议先释放设备再尝试。</span></div>
+      </section>
+      <section id="faces" aria-label="表情库" hidden>
+        <div class="line wrap face-header">
+          <div class="grow pack-feedback"><p id="pack-receipt" role="status" aria-live="polite">正在核对手环表情</p>
+            <button class="link" id="pack-upgrade" data-go="devices" data-section="direct-settings" hidden>查看桌宠升级<i data-icon="right"></i></button></div>
+          <div class="actions">
+            <button class="secondary" id="prompt" disabled><i data-icon="spark"></i>创作提示词</button>
+            <button class="primary" id="import-pack" disabled><i data-icon="upload"></i>导入表情包</button>
+          </div>
+        </div>
+        <div class="panel face-preview">
+          <div class="stage">
+            <div id="pack-model" class="desk-model example" aria-hidden="true">
+              <img class="shell" id="preview-shell" src="flash-yellow.png" alt="" draggable="false">
+              <div class="visor"><img id="preview-eyes" alt="" hidden draggable="false"></div>
+            </div>
+            <div class="device-screen"><div class="screen"><img id="frame" hidden alt="所选表情预览"><span id="frame-fallback">请选择表情包</span></div></div>
+          </div>
+          <div class="preview-controls"><div id="states" role="group" aria-label="预览状态"></div>
+            <button id="play" class="icon-button" aria-label="暂停动画" title="暂停动画" disabled><i data-icon="pause"></i></button>
+          </div>
+        </div>
+        <div class="section-title wrap"><h2>我的表情包</h2><span class="hint" id="pack-tip">选择内置表情即可切换</span><button class="secondary" id="choose" hidden disabled>设为电脑端表情</button></div>
+        <div class="panel pack-sync line wrap" id="pack-sync" hidden>
+          <div class="grow">
+            <h3>同步自定义表情</h3>
+            <p id="pack-sync-text" role="status" class="hint">请先选择导入的表情包。</p>
+            <progress max="48" value="0" id="pack-progress" aria-label="手环已校验帧数" hidden></progress>
+          </div>
+          <button id="send-pack" class="primary" disabled><i data-icon="upload"></i>同步到手环</button>
+          <button id="cancel-pack" class="secondary" hidden>停止同步</button>
+        </div>
+        <div id="packs"></div>
+        <p class="fineprint"><i data-icon="info"></i><span>接通前显示等待，Dot 倾听时显示思考，回答时显示工作。正常挂断后短暂显示完成，连接异常时显示中断。</span></p>
+      </section>
+      <section id="diag" aria-label="维护与诊断" hidden>
+        <div class="section-title first"><h2>软件更新</h2>
+          <span class="badge" id="release-state" aria-live="polite">尚未检查</span>
+        </div>
+        <div class="panel section-body" id="release-center">
+          <div class="release-grid">
+            <div><span class="symbol"><i data-icon="overview"></i></span><div><h3>星眸桌搭</h3><p id="release-desktop">正在读取版本</p></div></div>
+            <div><span class="symbol"><i data-icon="band"></i></span><div><h3>星眸桌宠</h3><p id="release-pet">随附版本 V1.0.2</p></div></div>
+          </div>
+          <div class="line wrap" id="local-update" hidden>
+            <div class="grow"><h3>手环可升级</h3><p id="local-update-note" class="hint"></p></div>
+            <button type="button" class="link" id="local-update-open">查看升级<i data-icon="right"></i></button>
+          </div>
+          <p id="release-result" role="status" aria-live="polite">检查电脑端和手环端是否有新版本。</p>
+          <div class="actions">
+            <button class="primary" id="release-check" disabled><i data-icon="refresh"></i>检查更新</button>
+            <button class="secondary" id="release-page" disabled>查看发布页<i data-icon="outward"></i></button>
+          </div>
+          <div id="release-options">
+            <div class="line">
+              <div class="grow">
+                <label for="release-auto">每天自动检查</label>
+                <p id="release-info" class="hint">星眸打开时检查，通话中推迟。只提醒，不自动下载或安装。</p>
+              </div>
+              <input type="checkbox" id="release-auto" disabled role="switch" aria-describedby="release-info">
+            </div>
+            <p class="release-origin"><span>GitHub</span><span id="release-source">DocWorkBox/OrbitDesk</span></p>
+            <p id="release-note" class="hint" role="status"></p>
+          </div>
+          <p class="hint" id="release-help" hidden>升级手环桌宠时，请先下载随附新版桌宠的电脑端，再到「设备连接」确认升级。</p>
+        </div>
+        <div class="section-title"><h2>运行检查</h2><button class="secondary" id="export" disabled><i data-icon="download"></i>导出诊断</button></div>
+        <details class="panel" id="incident-history" hidden>
+          <summary><span id="incident-title">手环中断记录</span> <span id="incident-count"></span></summary>
+          <p class="hint">时间从本次联动的首条回执算起。确认新帧的耗时包含通信和等待，无法判断面板实际亮了多久。</p>
+          <ol id="incidents" aria-label="最近六次手环事件，最新记录在前"></ol>
+        </details>
+        <dl class="panel report">
+          <div><dt>星眸桌搭版本</dt><dd id="build">—</dd></div>
+          <div><dt>手环直连授权</dt><dd id="check-auth">—</dd></div>
+          <div><dt>手环联动</dt><dd id="check-link">—</dd></div>
+          <div><dt>首末回执间隔</dt><dd id="check-runtime">—</dd></div>
+          <div><dt>动画帧或结束原因</dt><dd id="check-frames">—</dd></div>
+          <div><dt>连续动画回执</dt><dd id="check-span">—</dd></div>
+          <div><dt>页面隐藏与动画间断</dt><dd id="check-pauses">—</dd></div>
+          <div><dt>本段实收回执</dt><dd id="check-traffic">—</dd></div>
+          <div><dt>最近隐藏时该段实收</dt><dd id="check-last-traffic">—</dd></div>
+          <div><dt>工作表情变化</dt><dd id="check-work-changes">—</dd></div>
+          <div><dt>表情指令到匹配回执</dt><dd id="check-responses">—</dd></div>
+          <div><dt>短暂保亮等待后恢复</dt><dd id="check-waits">—</dd></div>
+          <div><dt>观测到的保亮回调超时</dt><dd id="check-missed">—</dd></div>
+          <div><dt>保亮失败后随即隐藏</dt><dd id="check-hide-fail">—</dd></div>
+          <div><dt>尝试恢复与新帧确认</dt><dd id="check-recovery">—</dd></div>
+          <div><dt>六种表情轮测</dt><dd id="check-sweep">—</dd></div>
+          <div><dt>手环最近电量采样</dt><dd id="check-power">—</dd></div>
+          <div><dt>最近一次隐藏前的电量</dt><dd id="check-hide-power">—</dd></div>
+          <div><dt>手环系统亮度读数</dt><dd id="check-level">—</dd></div>
+          <div><dt>最近一次隐藏前的亮度</dt><dd id="check-hide-level">—</dd></div>
+          <div><dt>桌搭蓝牙音频</dt><dd id="check-audio">—</dd></div>
+          <div><dt>桌搭麦克风</dt><dd id="check-mic">—</dd></div>
+          <div><dt>桌搭扬声器</dt><dd id="check-speaker">—</dd></div>
+          <div><dt>桌搭电量（Windows 报告）</dt><dd id="check-dock-battery">—</dd></div>
+          <div><dt>同类 USB 接口</dt><dd id="check-usb">—</dd></div>
+          <div><dt>功能键接收</dt><dd id="check-key">—</dd></div>
+          <div><dt>系统默认播放</dt><dd id="check-safe">—</dd></div>
+          <div><dt>Dot 对话绑定</dt><dd id="check-dot">—</dd></div>
+          <div><dt>语音服务</dt><dd id="check-voice">—</dd></div>
+          <div><dt>上次通话或连接结果</dt><dd id="check-last">—</dd></div>
+          <div><dt>同一轮检测到通话界面和出声</dt><dd id="check-evidence">—</dd></div>
+        </dl>
+        <p class="hint">亮度读数表示系统设置的亮度，无法确认屏幕是否正在发光。</p>
+        <div class="section-title"><h2>Windows 应用</h2><button class="secondary" id="verify-desktop" disabled><i data-icon="check"></i>校验本机文件</button></div>
+        <div class="panel section-body">
+          <p id="desktop-detail">将本机文件与安装时的 SHA-256 清单逐项核对。</p>
+          <p class="hint">更新前请先结束联动、停止待机并退出星眸。免安装版请解压到新文件夹。安装版请运行新版安装器，旧文件会自动备份。</p>
+        </div>
+        <div class="section-title wrap"><h2>手环安装包</h2><div class="actions">
+          <button class="secondary" id="verify" disabled><i data-icon="check"></i>校验安装包</button>
+        </div></div>
+        <div class="panel section-body">
+          <h3 id="package-title">星眸桌宠</h3>
+          <p id="package-detail">校验本机文件不会安装应用或更改手环。已安装版本以设备验证结果为准。</p>
+          <code id="digest" hidden></code>
+        </div>
+        <details class="panel" id="about"><summary>关于与许可</summary><h3>星眸桌搭 · Orbit Desk</h3><p id="about-build">Windows</p><p>本软件使用 MiSans 字体。字体版权归小米科技有限责任公司及相关权利人所有。</p><p>部分图标来自 Fluent System Icons。完整许可随应用附带。</p></details>
+      </section>
+    </div>
+  </main>
+  <dialog id="model-stage" aria-labelledby="model-heading">
+    <div class="model-top">
+      <div><h2 id="model-heading">多功能桌搭</h2><p>拖动旋转，滚轮缩放，双击回正</p></div>
+      <div class="finish" role="group" aria-label="预览配色">
+        <button id="model-yellow" type="button" aria-pressed="true"><span class="swatch yellow"></span>闪电黄</button>
+        <button id="model-silver" type="button" aria-pressed="false"><span class="swatch silver"></span>太空银</button>
+      </div>
+      <button id="model-close" type="button" aria-label="关闭模型"><i data-icon="cross"></i></button>
+    </div>
+    <div id="model-space"></div>
+    <div id="model-tools" role="group" aria-label="调整模型">
+      <button type="button" id="model-turn"><i data-icon="refresh"></i>旋转一周</button>
+      <button type="button" id="stage-visor" aria-pressed="false">放下面罩</button>
+      <button type="button" id="model-reset">回到正面</button>
+      <label for="model-zoom">缩放<input type="range" id="model-zoom" min="100" max="175" value="100"></label>
+    </div>
+  </dialog>
+  <dialog id="setup-guide" aria-labelledby="guide-title">
+    <div class="line"><h2 id="guide-title">设置你的桌搭</h2>
+      <button class="icon-button" id="guide-close" aria-label="关闭设置向导"><i data-icon="cross"></i></button>
+    </div>
+    <p>音箱和手环可以分开设置。检查时不会配对、开麦或拨号。</p>
+    <div class="guide-access">
+      <div class="grow" role="status" aria-live="polite" aria-atomic="true">
+        <span id="guide-radio-check"></span><span id="guide-mic-check"></span>
+        <p class="hint" id="guide-check-note">检查默认蓝牙和本地唤醒程序的麦克风权限。</p>
+      </div>
+      <button class="secondary" id="guide-check" aria-describedby="guide-check-note" disabled>检查 Windows</button>
+    </div>
+    <div class="guide-grid">
+    <div class="guide-row">
+      <span class="symbol"><i data-icon="speaker"></i></span>
+      <div class="grow">
+        <div class="line"><h3>把通话留在桌搭</h3><span class="badge" id="guide-dock-state">未检测</span></div>
+        <p>若桌搭已关机，长按电源键约 2 秒开机。首次配对请双击电源键，添加蓝牙音箱。Windows 默认播放设备保留在原音箱或显示器。</p>
+        <div class="actions"><button class="link" id="guide-dock">选择桌搭<i data-icon="right"></i></button>
+          <button class="link" id="guide-bt">蓝牙设置</button><button class="link" id="guide-sound">声音设置</button></div>
+      </div>
+    </div>
+    <div class="guide-row">
+      <span class="symbol"><i data-icon="voice"></i></span>
+      <div class="grow">
+        <div class="line"><h3>连接个人 Dot</h3><span class="badge" id="guide-dot-state">未检测</span></div>
+        <p>允许桌面应用使用麦克风。在独立窗口登录 ChatGPT，打开自己的 Dot，核对页头昵称和通话入口后绑定。</p>
+        <div class="actions"><button class="link" id="guide-dot">Dot 通话<i data-icon="right"></i></button>
+          <button class="link" id="guide-mic">麦克风权限</button></div>
+      </div>
+    </div>
+    <div class="guide-row">
+      <span class="symbol"><i data-icon="band"></i></span>
+      <div class="grow">
+        <div class="line"><h3>让手环显示表情</h3><span class="badge" id="guide-band-state">未检测</span></div>
+        <p id="guide-mobile-copy" hidden>手环已装星眸桌宠时，可在 Android 手机的小米运动健康登录原账号，保留原连接。电脑直连安装另需 32 位设备授权码。</p>
+        <p id="guide-pc-copy">已绑定的手环可从原小米账号导入。验证后默认打开已有桌宠，收到回执即联动。尚未安装时会单独提示。</p>
+        <div class="actions"><button class="link" id="guide-phone" hidden>通过小米运动健康联动<i data-icon="right"></i></button>
+          <button class="link" id="guide-direct">直连手环<i data-icon="right"></i></button></div>
+      </div>
+    </div>
+    <div class="guide-row">
+      <span class="symbol"><i data-icon="keys"></i></span>
+      <div class="grow">
+        <div class="line"><h3>唤醒与工作表情</h3><span class="badge" id="guide-codex-state">未检测</span></div>
+        <p>可设置唤醒词、底座键或按键待机。要显示本机 Codex 状态，请另行安装插件并审阅工作事件。</p>
+        <button class="link" id="guide-keys">按键与唤醒<i data-icon="right"></i></button>
+      </div>
+    </div>
+    </div>
+    <p class="hint" id="guide-note" role="status">系统设置只在点击时打开。权限与默认设备由你确认。</p>
+  </dialog>
+  <dialog id="plugin-guide" aria-labelledby="plugin-title">
+    <div class="line"><h2 id="plugin-title">星眸工作表情</h2>
+      <button class="icon-button" aria-label="关闭" id="plugin-close"><i data-icon="cross"></i></button>
+    </div>
+    <p>插件文件已就绪。只向本机发送 6 类工作事件名称，不传对话、命令或工具内容。若已手动配置星眸 MCP，请勿重复安装。</p>
+    <p id="plugin-feedback" role="status" aria-live="polite"></p>
+    <div class="actions" id="plugin-actions">
+      <button class="primary" id="plugin-apply" hidden disabled>在 Codex 中安装</button>
+      <button class="secondary" id="plugin-remove" hidden disabled>移除插件</button>
+    </div>
+    <details id="plugin-manual"><summary>手动安装 · PowerShell</summary>
+      <p>核对本机目录再运行下方命令。已从按钮安装的用户可以跳过。命令含本机路径，请勿对外分享。</p>
+      <textarea id="plugin-script" readonly spellcheck="false" aria-label="PowerShell 手动安装命令"></textarea>
+      <button id="plugin-select" class="link">全选命令，按 Ctrl+C 复制</button>
+    </details>
+    <div class="plugin-steps">
+      <h3>安装后还需两步</h3>
+      <p>1　重启 Codex，在设置的「Hooks」或命令行的 /hooks 中审阅工作事件，按需启用。</p>
+      <p>2　在星眸勾选「跟随本地 Codex 工作状态」并保存。开始手环联动，再新建本机任务验证。</p>
+    </div>
+  </dialog>
+  <dialog id="recipe" aria-labelledby="recipe-title">
+    <div class="line"><h2 id="recipe-title">用 Codex 创作表情包</h2>
+      <button class="icon-button" aria-label="关闭" id="close-recipe"><i data-icon="cross"></i></button>
+    </div>
+    <p id="recipe-help">复制提示词发给 Codex，生成表情包后回到表情库导入。</p>
+    <label id="recipe-theme-row" for="recipe-theme" hidden>
+      <span>表情主题 <small>可选，仅在此窗口使用</small></span>
+      <input type="text" id="recipe-theme" placeholder="例如，薄荷绿星光瞳孔，倾听时抬眼，回答时嘴角轻动" maxlength="140" autocomplete="off" spellcheck="false">
+    </label>
+    <textarea id="recipe-text" readonly spellcheck="false" aria-label="创作提示词"></textarea>
+    <div class="actions end">
+      <span id="recipe-feedback" class="hint" role="status"></span>
+      <button id="select-recipe" class="secondary">全选</button>
+      <button id="copy-recipe" class="primary">复制提示词</button>
+    </div>
+  </dialog>
+</body>
+</html>

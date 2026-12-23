@@ -1,0 +1,6 @@
+ZXing.Net 0.16.11
+Michael Jahn and the ZXing.Net contributors
+https://github.com/micjahn/ZXing.Net
+https://www.nuget.org/packages/ZXing.Net/0.16.11
+Apache License 2.0, see ZXing.Net-0.16.11-LICENSE.txt
+Unmodified lib/net48/zxing.dll is used to decode user-selected QR codes locally.

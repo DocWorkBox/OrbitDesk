@@ -1,0 +1,47 @@
+{
+  "type": "documentation-reference-only",
+  "files": [
+    {
+      "repo": "OronCanopy/OronBox",
+      "ref": "ca4b604c8a7b211dc53c821e541fb77c550d6842",
+      "path": "protos/xiaomi/wear_system.proto",
+      "blob": "300c210d43649ce1fcec15986b3517297b3ce043",
+      "url": "https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/protos/xiaomi/wear_system.proto"
+    },
+    {
+      "repo": "Freeyourgadget/Gadgetbridge",
+      "ref": "master",
+      "path": "app/src/main/proto/xiaomi.proto",
+      "blob": "1664adf7e10320d1244c6a8f5fbb1c7e5d289651",
+      "url": "https://github.com/Freeyourgadget/Gadgetbridge/blob/master/app/src/main/proto/xiaomi.proto"
+    },
+    {
+      "repo": "OronCanopy/OronBox",
+      "ref": "ca4b604c8a7b211dc53c821e541fb77c550d6842",
+      "path": "protos/xiaomi/wear_thirdparty_app.proto",
+      "blob": "ea9b4efc1c8ff0f0bfdce7e83b8d375479d09ce0",
+      "url": "https://github.com/OronCanopy/OronBox/blob/ca4b604c8a7b211dc53c821e541fb77c550d6842/protos/xiaomi/wear_thirdparty_app.proto"
+    },
+    {
+      "repo": "AlexbeatsZ/Gadgetbridge",
+      "ref": "6c2d57387ff57bab2ae49726d5a071eccd550467",
+      "path": "docs/design/xiaomi-wear-app-interconnect.md",
+      "blob": "5bb692a3098e6c7c37ddc07a46f0fe6efa55b91e",
+      "url": "https://github.com/AlexbeatsZ/Gadgetbridge/blob/6c2d57387ff57bab2ae49726d5a071eccd550467/docs/design/xiaomi-wear-app-interconnect.md"
+    },
+    {
+      "repo": "ptrinh/miband-hack",
+      "ref": "431395268bf170df50952807087a76b58645d9d1",
+      "path": "docs/protocol.md",
+      "blob": "9184f3ffd40c01066d0f7ea356a76d8ba102f8e3",
+      "url": "https://github.com/ptrinh/miband-hack/blob/431395268bf170df50952807087a76b58645d9d1/docs/protocol.md"
+    },
+    {
+      "repo": "omerrozz/smart-band",
+      "ref": "18354df1e32cb5e265490a6329d7931402528f11",
+      "path": "band/proto/xiaomi/wear_thirdparty_app.proto",
+      "blob": "ab04d0eed6020b9c338600ef09a452a42fc2a32f",
+      "url": "https://github.com/omerrozz/smart-band/blob/18354df1e32cb5e265490a6329d7931402528f11/band/proto/xiaomi/wear_thirdparty_app.proto"
+    }
+  ]
+}

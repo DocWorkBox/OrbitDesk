@@ -1,0 +1,13 @@
+{
+  "name": "orbitpet-band9",
+  "version": "0.1.8",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tests/check.cjs"
+  },
+  "devDependencies": {
+    "aiot-toolkit": "2.0.5",
+    "pngjs": "7.0.0"
+  }
+}
